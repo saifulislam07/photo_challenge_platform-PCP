@@ -87,6 +87,64 @@ class RoleAssignmentTest extends TestCase
         );
     }
 
+    /**
+     * A default password here would be shipped to production by the first
+     * deployment that forgets to set the variable, on the one account that can
+     * do everything. GitGuardian flagged exactly that after Phase 1; this is
+     * what keeps it from coming back.
+     */
+    public function test_the_super_admin_password_has_no_default()
+    {
+        $key = 'SUPER_ADMIN_PASSWORD';
+        $original = $_SERVER[$key] ?? $_ENV[$key] ?? null;
+
+        unset($_SERVER[$key], $_ENV[$key]);
+        putenv($key);
+
+        try {
+            // Re-evaluated with the variable genuinely absent, which is the
+            // only state that shows whether the config file supplies a
+            // fallback of its own. Reading config() would just return whatever
+            // this machine's .env happens to hold.
+            $config = require base_path('config/admin-kit.php');
+
+            $this->assertNull($config['super_admin']['password']);
+        } finally {
+            if ($original !== null) {
+                $_SERVER[$key] = $_ENV[$key] = $original;
+                putenv("{$key}={$original}");
+            }
+        }
+    }
+
+    public function test_seeding_a_super_admin_without_a_password_fails_loudly()
+    {
+        config(['admin-kit.super_admin.password' => null]);
+
+        $this->seed(RolePermissionSeeder::class);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('SUPER_ADMIN_PASSWORD is not set');
+
+        (new SuperAdminSeeder)->run();
+    }
+
+    /**
+     * The variable is only consulted when the account has to be created, so an
+     * environment that already has one can re-seed without it.
+     */
+    public function test_re_seeding_an_existing_super_admin_does_not_need_the_password()
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $this->seed(SuperAdminSeeder::class);
+
+        config(['admin-kit.super_admin.password' => null]);
+
+        (new SuperAdminSeeder)->run();
+
+        $this->assertSame(1, User::where('email', config('admin-kit.super_admin.email'))->count());
+    }
+
     public function test_the_super_admin_seeder_provisions_one_account_with_the_protected_role()
     {
         $this->seed(RolePermissionSeeder::class);

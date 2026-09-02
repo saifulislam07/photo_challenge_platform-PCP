@@ -136,16 +136,18 @@ return [
     | Read through config rather than env() directly, because seeders run from
     | the console where `config:cache` has already flattened env() to null.
     |
-    | Change SUPER_ADMIN_PASSWORD before seeding anything that is not a local
-    | database -- the default exists so `php artisan db:seed` works out of the
-    | box, not because it is safe.
+    | The password has no default on purpose. A fallback here is a fallback in
+    | production: every deployment that forgets to set SUPER_ADMIN_PASSWORD
+    | would ship an account with full access and a password an attacker guesses
+    | first. Unset means the seeder refuses to run, which is the loud failure
+    | this deserves -- see SuperAdminSeeder.
     |
     */
 
     'super_admin' => [
         'name' => env('SUPER_ADMIN_NAME', 'Super Admin'),
         'email' => env('SUPER_ADMIN_EMAIL', 'admin@example.com'),
-        'password' => env('SUPER_ADMIN_PASSWORD', 'password'),
+        'password' => env('SUPER_ADMIN_PASSWORD'),
     ],
 
     /*

@@ -52,7 +52,9 @@ Then, on either platform:
 cp .env.example .env
 php artisan key:generate
 
-# Point DB_* at your MySQL database, then:
+# Point DB_* at your MySQL database, and set SUPER_ADMIN_PASSWORD to whatever
+# you want the seeded super admin to have -- it is deliberately empty in
+# .env.example and the seeder refuses to run without it. Then:
 php artisan migrate
 php artisan db:seed
 
@@ -190,6 +192,11 @@ alerts — therefore means "has a role other than `user`", not "has any role".
 `php artisan db:seed` provisions the roles and one super admin from
 `SUPER_ADMIN_*` in `.env`. Re-running it neither duplicates the account nor
 resets a password someone has changed.
+
+`SUPER_ADMIN_PASSWORD` has **no default and no placeholder**, and the seeder
+fails loudly while it is empty. A fallback there — even a "temporary" one — is
+what the first deployment that forgets to set the variable ships to production,
+on the one account that can do everything.
 
 ### Registration and e-mail verification
 
