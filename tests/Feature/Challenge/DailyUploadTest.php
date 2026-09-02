@@ -1,0 +1,255 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Challenge;
+
+use App\Enums\PointsReason;
+use App\Models\PhotoUpload;
+use App\Models\PointsLogEntry;
+use App\Models\UploadCalendar;
+use App\Models\User;
+use App\Support\Admin\PointsSettings;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/**
+ * Uploading today's photo, and the points that follow.
+ */
+class DailyUploadTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake((string) config('media-library.disk_name'));
+        RateLimiter::clear('photo-upload');
+    }
+
+    private function photo(string $name = 'shot.jpg'): UploadedFile
+    {
+        // Comfortably over the 800x800 minimum the form asks for.
+        return UploadedFile::fake()->image($name, 1200, 900);
+    }
+
+    private function member(): User
+    {
+        return User::factory()->create();
+    }
+
+    // -- access ------------------------------------------------------------
+
+    public function test_guests_are_sent_to_the_login_screen()
+    {
+        $this->get(route('challenge.today'))->assertRedirect(route('login'));
+    }
+
+    /**
+     * Points and a leaderboard position are worth something, so an
+     * unconfirmed address must not be able to earn them.
+     */
+    public function test_an_unverified_member_cannot_reach_the_challenge()
+    {
+        $this->actingAs(User::factory()->unverified()->create())
+            ->get(route('challenge.today'))
+            ->assertRedirect(route('verification.notice'));
+    }
+
+    // -- window enforcement -------------------------------------------------
+
+    public function test_the_page_says_the_challenge_is_closed_when_no_window_covers_today()
+    {
+        $this->actingAs($this->member())
+            ->get(route('challenge.today'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('challenge/Today')
+                ->where('window', null));
+    }
+
+    public function test_uploading_outside_a_window_is_rejected()
+    {
+        UploadCalendar::factory()->past()->create();
+
+        $this->actingAs($this->member())
+            ->post(route('challenge.store'), ['photo' => $this->photo()])
+            ->assertSessionHasErrors('photo');
+
+        $this->assertSame(0, PhotoUpload::query()->count());
+        $this->assertSame(0, PointsLogEntry::query()->count());
+    }
+
+    public function test_an_inactive_window_does_not_open_the_challenge()
+    {
+        UploadCalendar::factory()->inactive()->create();
+
+        $this->actingAs($this->member())
+            ->post(route('challenge.store'), ['photo' => $this->photo()])
+            ->assertSessionHasErrors('photo');
+
+        $this->assertSame(0, PhotoUpload::query()->count());
+    }
+
+    // -- the happy path -----------------------------------------------------
+
+    public function test_a_member_can_upload_and_is_credited()
+    {
+        $calendar = UploadCalendar::factory()->create();
+        $user = $this->member();
+
+        $this->actingAs($user)
+            ->post(route('challenge.store'), [
+                'photo' => $this->photo(),
+                'caption' => 'Golden hour on the river.',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('challenge.today'));
+
+        $upload = PhotoUpload::query()->firstOrFail();
+
+        $this->assertSame($user->id, $upload->user_id);
+        $this->assertSame($calendar->id, $upload->upload_calendar_id);
+        $this->assertSame('Golden hour on the river.', $upload->caption);
+        $this->assertNotNull($upload->getFirstMedia(PhotoUpload::PHOTO_COLLECTION));
+
+        $entry = PointsLogEntry::query()->firstOrFail();
+
+        $this->assertSame($user->id, $entry->user_id);
+        $this->assertSame(PointsSettings::perUpload(), $entry->points);
+        $this->assertSame(PointsReason::DailyUpload, $entry->reason);
+        $this->assertSame($upload->getMorphClass(), $entry->related_type);
+        $this->assertSame($upload->id, $entry->related_id);
+    }
+
+    /**
+     * A window may pay differently from the site default -- that is the point
+     * of having per-period values at all.
+     */
+    public function test_the_windows_own_point_value_wins_over_the_site_default()
+    {
+        UploadCalendar::factory()->worth(25)->create();
+
+        $this->actingAs($this->member())
+            ->post(route('challenge.store'), ['photo' => $this->photo()])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(25, PointsLogEntry::query()->firstOrFail()->points);
+    }
+
+    public function test_a_window_without_its_own_value_falls_back_to_the_site_default()
+    {
+        UploadCalendar::factory()->create();
+
+        $this->actingAs($this->member())
+            ->post(route('challenge.store'), ['photo' => $this->photo()])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(
+            PointsSettings::perUpload(),
+            PointsLogEntry::query()->firstOrFail()->points,
+        );
+    }
+
+    // -- one a day ----------------------------------------------------------
+
+    public function test_a_second_upload_on_the_same_day_is_rejected()
+    {
+        UploadCalendar::factory()->create();
+        $user = $this->member();
+
+        $this->actingAs($user)
+            ->post(route('challenge.store'), ['photo' => $this->photo('first.jpg')])
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($user)
+            ->post(route('challenge.store'), ['photo' => $this->photo('second.jpg')])
+            ->assertSessionHasErrors('photo');
+
+        $this->assertSame(1, PhotoUpload::query()->count());
+        $this->assertSame(1, PointsLogEntry::query()->count());
+    }
+
+    /**
+     * The unique index is the real guarantee -- the validator can lose a race
+     * between two requests, a database constraint cannot.
+     */
+    public function test_the_database_refuses_two_uploads_for_one_member_on_one_day()
+    {
+        $user = $this->member();
+        PhotoUpload::factory()->for($user)->create();
+
+        $this->expectException(QueryException::class);
+
+        PhotoUpload::factory()->for($user)->create();
+    }
+
+    public function test_two_different_members_can_both_upload_the_same_day()
+    {
+        UploadCalendar::factory()->create();
+
+        foreach ([$this->member(), $this->member()] as $member) {
+            $this->actingAs($member)
+                ->post(route('challenge.store'), ['photo' => $this->photo()])
+                ->assertSessionHasNoErrors();
+        }
+
+        $this->assertSame(2, PhotoUpload::query()->count());
+    }
+
+    // -- file validation ----------------------------------------------------
+
+    public function test_a_photo_below_the_minimum_resolution_is_rejected()
+    {
+        UploadCalendar::factory()->create();
+
+        $this->actingAs($this->member())
+            ->post(route('challenge.store'), [
+                'photo' => UploadedFile::fake()->image('tiny.jpg', 400, 400),
+            ])
+            ->assertSessionHasErrors('photo');
+
+        $this->assertSame(0, PhotoUpload::query()->count());
+    }
+
+    public function test_a_non_image_is_rejected()
+    {
+        UploadCalendar::factory()->create();
+
+        $this->actingAs($this->member())
+            ->post(route('challenge.store'), [
+                'photo' => UploadedFile::fake()->create('payload.jpg', 64, 'application/pdf'),
+            ])
+            ->assertSessionHasErrors('photo');
+    }
+
+    public function test_a_gif_is_rejected_even_though_it_is_an_image()
+    {
+        UploadCalendar::factory()->create();
+
+        $this->actingAs($this->member())
+            ->post(route('challenge.store'), [
+                'photo' => UploadedFile::fake()->image('animated.gif', 1200, 900),
+            ])
+            ->assertSessionHasErrors('photo');
+    }
+
+    public function test_the_upload_endpoint_is_rate_limited()
+    {
+        UploadCalendar::factory()->create();
+        $user = $this->member();
+
+        for ($i = 0; $i < 6; $i++) {
+            $this->actingAs($user)->post(route('challenge.store'), ['photo' => $this->photo()]);
+        }
+
+        $this->actingAs($user)
+            ->post(route('challenge.store'), ['photo' => $this->photo()])
+            ->assertStatus(429);
+    }
+}

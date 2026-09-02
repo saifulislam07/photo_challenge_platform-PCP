@@ -35,3 +35,17 @@ Schedule::command('backup:run')->daily()->when(function (): bool {
 // pruned even if automatic backups are switched off and an admin is only
 // running them manually.
 Schedule::command('backup:clean')->daily();
+
+// Settles the day's challenge (Phase 3): everyone who was open to upload and
+// did not loses points. At 23:59 rather than midnight so it lands on the day
+// it is settling, and in the site timezone so "today" means what an admin
+// configured in Settings, not what the server's clock happens to say.
+//
+// The command itself only queues -- DeductMissedUploadsForDate walks the whole
+// membership, and the scheduler must not be holding the minute while it does.
+// withoutOverlapping() guards the rare case of a run that has not finished
+// before the next night's tick.
+Schedule::command('points:deduct-missed-uploads')
+    ->dailyAt('23:59')
+    ->timezone(config('app.timezone'))
+    ->withoutOverlapping();

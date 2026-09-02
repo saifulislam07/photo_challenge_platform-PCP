@@ -304,6 +304,12 @@ return [
                 'permission' => 'contact-messages.view',
             ],
             [
+                'label' => 'Challenge Periods',
+                'icon' => 'calendar',
+                'route' => 'admin.upload-calendars.index',
+                'permission' => 'upload-calendars.manage',
+            ],
+            [
                 'label' => 'Backups',
                 'icon' => 'database',
                 'route' => 'admin.backups.index',

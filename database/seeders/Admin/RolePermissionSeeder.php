@@ -54,6 +54,7 @@ class RolePermissionSeeder extends Seeder
         'activity-log.view',
         'backups.manage',
         'horizon.view',
+        'upload-calendars.manage',
     ];
 
     public function run(): void
@@ -89,6 +90,7 @@ class RolePermissionSeeder extends Seeder
             'activity-log.view',
             'backups.manage',
             'horizon.view',
+            'upload-calendars.manage',
         ]);
 
         // Editor manages content (can write and publish pages, and needs
@@ -157,11 +159,16 @@ class RolePermissionSeeder extends Seeder
         ]);
 
         Menu::query()->create([
-            'label' => 'Backups', 'icon' => 'database', 'route' => 'admin.backups.index',
-            'order' => 5, 'permission_name' => 'backups.manage',
+            'label' => 'Challenge Periods', 'icon' => 'calendar', 'route' => 'admin.upload-calendars.index',
+            'order' => 5, 'permission_name' => 'upload-calendars.manage',
         ]);
 
-        $settings = Menu::query()->create(['label' => 'Settings', 'icon' => 'settings', 'order' => 6]);
+        Menu::query()->create([
+            'label' => 'Backups', 'icon' => 'database', 'route' => 'admin.backups.index',
+            'order' => 6, 'permission_name' => 'backups.manage',
+        ]);
+
+        $settings = Menu::query()->create(['label' => 'Settings', 'icon' => 'settings', 'order' => 7]);
 
         $children = [
             ['label' => 'General', 'route' => 'admin.settings.edit', 'permission_name' => 'settings.manage'],

@@ -51,6 +51,17 @@ class AppServiceProvider extends ServiceProvider
             'contact-form',
             fn (Request $request): Limit => Limit::perMinute(5)->by((string) $request->ip()),
         );
+
+        // The daily photo endpoint (Phase 3). Keyed on the member, not the IP:
+        // a household or an office behind one address are separate
+        // participants, and the rule being enforced is per-account anyway.
+        // Generous enough to retry a failed upload a few times, tight enough
+        // that a script cannot sit there pushing 12MB files at the image
+        // pipeline.
+        RateLimiter::for(
+            'photo-upload',
+            fn (Request $request): Limit => Limit::perMinute(6)->by((string) $request->user()?->getKey()),
+        );
     }
 
     /**

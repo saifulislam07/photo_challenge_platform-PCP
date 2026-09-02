@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\ProcessPhotoUpload;
 use Spatie\ImageOptimizer\Optimizers\Avifenc;
 use Spatie\ImageOptimizer\Optimizers\Cwebp;
 use Spatie\ImageOptimizer\Optimizers\Gifsicle;
@@ -274,7 +275,12 @@ return [
      * your custom jobs extend the ones provided by the package.
      */
     'jobs' => [
-        'perform_conversions' => PerformConversionsJob::class,
+        // App\Jobs\ProcessPhotoUpload extends PerformConversionsJob -- this
+        // is the package's supported hook, and using it means every queued
+        // conversion in the app runs through one job we own (queue, retries,
+        // failure logging) instead of a parallel one that would do the work
+        // twice. See that class.
+        'perform_conversions' => ProcessPhotoUpload::class,
         'generate_responsive_images' => GenerateResponsiveImagesJob::class,
     ],
 

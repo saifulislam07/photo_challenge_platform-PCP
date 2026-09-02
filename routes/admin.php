@@ -21,6 +21,7 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\Settings\IntegrationSettingsController;
 use App\Http\Controllers\Admin\Settings\SettingsController;
 use App\Http\Controllers\Admin\TwoFactorController;
+use App\Http\Controllers\Admin\UploadCalendarController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -183,6 +184,13 @@ Route::prefix((string) config('admin-kit.route.prefix'))
                         Route::delete('{contactMessage}', [ContactMessageController::class, 'destroy'])->name('destroy');
                         Route::post('bulk-delete', [ContactMessageController::class, 'bulkDelete'])->name('bulk-destroy');
                     });
+                });
+
+                // The daily challenge's schedule (Phase 3). Members can only
+                // upload on days an active period covers.
+                Route::middleware('checkpermission:upload-calendars.manage')->group(function (): void {
+                    Route::resource('upload-calendars', UploadCalendarController::class)
+                        ->except(['show']);
                 });
 
                 Route::prefix('settings')

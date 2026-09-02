@@ -273,6 +273,77 @@ The admin panel is self-contained by design — `routes/admin.php`,
 — so it can be lifted into its own Composer package later without touching the
 rest of the application.
 
+### The daily challenge
+
+Members upload one photo a day and earn points for it. Three models carry the
+whole feature:
+
+| Model             | Table            | Holds                                     |
+| ----------------- | ---------------- | ----------------------------------------- |
+| `UploadCalendar`  | `upload_calendars` | A challenge period: the dates uploads are open, and what a day is worth inside it |
+| `PhotoUpload`     | `photo_uploads`  | One submitted photo (image in the `daily_photos` media collection) |
+| `PointsLogEntry`  | `points_log`     | One movement in a member's points ledger  |
+
+**Nothing can be uploaded on a date no active calendar covers.** An admin
+decides when the challenge runs at `/admin/upload-calendars`; outside a window
+the upload form says so, and the nightly settlement deducts nothing — nobody
+can miss a day they were never allowed to upload on.
+
+**Point values resolve in one order**: the window's own value, then the
+site-wide default from Settings. A window leaves its values null to inherit,
+rather than copying the current default in at creation time — which would
+freeze it, and leave old periods silently disagreeing with the settings page.
+
+**One upload per member per day**, enforced by a unique index on
+`(user_id, uploaded_on)` as well as by the form. A validator can lose a race
+between two requests; a database constraint cannot.
+
+**`uploaded_on` is a separate date column** from `uploaded_at`. "Did they
+upload today" must not re-derive a date from a UTC timestamp in every query
+that asks, and a change of site timezone must not retroactively move
+yesterday's uploads to a different day.
+
+#### The points ledger
+
+`points_log` is append-only by convention: a mistake is corrected with a
+compensating entry, never by editing or deleting one. A member's score is the
+`SUM` of their rows, so any figure on a leaderboard traces back to the events
+behind it — which a `users.points` counter updated in place never could.
+
+Everything that moves a score goes through `Services\PointCalculationService`.
+Its `record()` deduplicates on `(user, reason, related record)`, which is what
+makes retries safe: a requeued job finds its own entry rather than paying
+twice, and the nightly settlement can be re-run without fining anyone again.
+Manual adjustments carry no related record and are deliberately exempt — two
+deliberate corrections of the same size are two different events.
+
+#### Nightly settlement
+
+`points:deduct-missed-uploads` runs at 23:59 in the site timezone and only
+queues: `DeductMissedUploadsForDate` walks the whole membership in chunks on
+the `low` queue, so the scheduler is never holding the minute. Unverified and
+suspended accounts are skipped — they cannot upload, so they cannot have
+missed anything.
+
+Run a day by hand with `--date=YYYY-MM-DD`, or `--sync` to settle inline.
+
+#### Image processing
+
+`Jobs\ProcessPhotoUpload` **extends** Media Library's `PerformConversionsJob`
+and is registered as `config('media-library.jobs.perform_conversions')` — the
+package's supported hook. Subclassing rather than writing a parallel job means
+one mechanism drives every conversion in the app; a second job calling
+`FileManipulator` itself would happily do the work twice.
+
+Conversions run on the `media` queue behind its own Horizon supervisor. Until
+they finish, `PhotoUpload::photoUrl()` falls back to the original, so a member
+sees their own photo immediately rather than a broken image that fixes itself
+a minute later.
+
+**Local development note:** with no queue worker running, conversions never
+happen and every photo serves at full size. Start one — see
+[Running the queue locally](#running-the-queue-locally).
+
 ### Settings
 
 Key/value rows in `settings`, cached, read through the global `setting()`
@@ -333,7 +404,7 @@ The platform is built in phases; see
 | 0     | Foundation & standards                | ✅     |
 | 1     | Auth & user system                    | ✅     |
 | 2     | Admin panel core                      | ✅     |
-| 3     | Daily photo upload & points engine    |        |
+| 3     | Daily photo upload & points engine    | ✅     |
 | 4     | Leaderboard                           |        |
 | 5     | Exhibition / event system             |        |
 | 6     | Judging panel                         |        |

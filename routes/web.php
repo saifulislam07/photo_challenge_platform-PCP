@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ChallengeController;
 use App\Http\Controllers\ContactController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,20 @@ Route::get('robots.txt', fn () => response(
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+
+    // The daily challenge (Phase 3). Behind `verified` with the rest: points
+    // and a leaderboard position are worth something, so an unconfirmed
+    // address must not be able to earn them.
+    Route::get('challenge', [ChallengeController::class, 'today'])->name('challenge.today');
+
+    // Throttled: this endpoint accepts a multi-megabyte file and does image
+    // work behind it, so it is the most expensive thing an authenticated
+    // member can trigger. One upload a day is the rule anyway.
+    Route::post('challenge', [ChallengeController::class, 'store'])
+        ->middleware('throttle:photo-upload')
+        ->name('challenge.store');
+
+    Route::get('points', [ChallengeController::class, 'points'])->name('challenge.points');
 });
 
 require __DIR__.'/settings.php';
