@@ -468,26 +468,7 @@ Spatie প্যাকেজ ইতিমধ্যে সেটআপ করা 
 প্রজেক্ট কনটেক্সট: API লেয়ার (v1) রেডি ও ডকুমেন্টেড (Phase 14)। এখন Flutter অ্যাপ
 বানাবো।
 
-1. Flutter প্রজেক্ট সেটআপ করো (state management হিসেবে Riverpod বা Bloc — তোমার
-   পছন্দ বলো, না হলে Riverpod দিয়ে এগোই)।
-2. API ক্লায়েন্ট লেয়ার বানাও (dio প্যাকেজ দিয়ে) — base URL কনফিগারেবল
-   (dev/staging/prod), token সংরক্ষণ (flutter_secure_storage)।
-3. স্ক্রিন বানাও: Login/Register, Home (আজকের upload status + quick upload বাটন),
-   Camera/Gallery Upload flow, Leaderboard, Profile (ব্যাজ/র‍্যাংক/streak দেখানো),
-   Exhibition Gallery, Notifications।
-4. ক্যামেরা থেকে সরাসরি ছবি তুলে আপলোড ফিচার (image_picker প্যাকেজ)।
-5. Firebase Cloud Messaging ইন্টিগ্রেট করো push notification এর জন্য (ডেইলি
-   রিমাইন্ডার — Phase 9 এর ব্যাকএন্ড পাইপলাইনের সাথে কানেক্ট করো)।
-6. অফলাইন ড্রাফট সেভ — ইন্টারনেট না থাকলে ছবি লোকালি (SQLite/Hive) সেভ রেখে
-   কানেকশন ফিরলে auto-sync/submit করার প্রম্পট দেখাও।
-7. AdMob ইন্টিগ্রেশন (ব্যানার/ইন্টারস্টিশিয়াল) — ব্যাকএন্ড Ad Slot Manager থেকে
-   ad enabled কিনা চেক করে conditionally দেখাও।
-8. অ্যাপ আইকন, স্প্ল্যাশ স্ক্রিন, বেসিক থিমিং (ব্র্যান্ড কালার সেট করে দাও — সবুজ+গোল্ড
-   বা তোমার প্রেফারেন্স জানাও)।
-9. widget test (কমপক্ষে upload flow ও login flow)।
-
-শেষে একটা build/run instruction দাও (Android emulator/iOS simulator এ কীভাবে রান
-করবে)।
+- API বানিয়ে রাখো । পরে যখন mobile App এর কাজ শুরু করবো তখন এটা দিয়ে কাজ হবে।
 ```
 
 ---
