@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Settings;
 
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Requests\Admin\Settings\ContactSettingsRequest;
+use App\Http\Requests\Admin\Settings\ExhibitionSettingsRequest;
 use App\Http\Requests\Admin\Settings\GeneralSettingsRequest;
 use App\Http\Requests\Admin\Settings\PointsSettingsRequest;
 use App\Http\Requests\Admin\Settings\SeoSettingsRequest;
@@ -13,6 +14,7 @@ use App\Http\Requests\Admin\Settings\SocialSettingsRequest;
 use App\Http\Requests\Admin\Settings\SystemSettingsRequest;
 use App\Models\User;
 use App\Notifications\Admin\SystemAlert;
+use App\Support\Admin\ExhibitionSettings;
 use App\Support\Admin\PointsSettings;
 use App\Support\Admin\SettingsManager;
 use Illuminate\Contracts\View\View;
@@ -41,6 +43,7 @@ class SettingsController extends AdminController
             'seo' => $seo,
             'system' => $this->settings->group('system'),
             'points' => $this->settings->group('points') + PointsSettings::defaults(),
+            'exhibitions' => $this->settings->group('exhibitions') + ExhibitionSettings::defaults(),
             'logo' => filled($general['logo_media_id'] ?? null) ? Media::query()->find($general['logo_media_id']) : null,
             'favicon' => filled($general['favicon_media_id'] ?? null) ? Media::query()->find($general['favicon_media_id']) : null,
             'defaultOgImage' => filled($seo['default_og_image_media_id'] ?? null) ? Media::query()->find($seo['default_og_image_media_id']) : null,
@@ -98,6 +101,18 @@ class SettingsController extends AdminController
         ]);
 
         return $this->redirectToTab('points', __('Point values saved.'));
+    }
+
+    /**
+     * Exhibition defaults (Phase 5), read through ExhibitionSettings.
+     */
+    public function updateExhibitions(ExhibitionSettingsRequest $request): RedirectResponse
+    {
+        $this->settings->saveGroup('exhibitions', $request->validated(), [
+            'exhibition_max_drafts_per_user' => 'integer',
+        ]);
+
+        return $this->redirectToTab('exhibitions', __('Exhibition settings saved.'));
     }
 
     public function updateSystem(SystemSettingsRequest $request): RedirectResponse
