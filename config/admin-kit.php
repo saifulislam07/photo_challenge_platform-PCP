@@ -310,6 +310,12 @@ return [
                 'permission' => 'upload-calendars.manage',
             ],
             [
+                'label' => 'Leaderboard',
+                'icon' => 'trophy',
+                'route' => 'admin.leaderboard.index',
+                'permission' => 'leaderboard.manage',
+            ],
+            [
                 'label' => 'Backups',
                 'icon' => 'database',
                 'route' => 'admin.backups.index',

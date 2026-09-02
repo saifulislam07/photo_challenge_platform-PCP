@@ -5,6 +5,7 @@ import {
     Camera,
     Folder,
     LayoutGrid,
+    Medal,
     Menu,
     Search,
     Trophy,
@@ -43,7 +44,7 @@ import UserMenuContent from '@/components/UserMenuContent.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { getInitials } from '@/composables/useInitials';
 import { toUrl } from '@/lib/utils';
-import { dashboard } from '@/routes';
+import { dashboard, leaderboard } from '@/routes';
 import {
     points as challengePoints,
     today as challengeToday,
@@ -80,6 +81,11 @@ const mainNavItems: NavItem[] = [
         title: 'Points',
         href: challengePoints(),
         icon: Trophy,
+    },
+    {
+        title: 'Leaderboard',
+        href: leaderboard(),
+        icon: Medal,
     },
 ];
 

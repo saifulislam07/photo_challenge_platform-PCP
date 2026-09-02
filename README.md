@@ -58,6 +58,11 @@ php artisan key:generate
 php artisan migrate
 php artisan db:seed
 
+# Uploaded photos and avatars live on the `public` disk, which serves them
+# from /storage/... -- without this link every image 404s while sitting
+# perfectly happily on disk.
+php artisan storage:link
+
 npm install
 npm run build      # or `npm run dev` while working on the front end
 
@@ -344,6 +349,44 @@ a minute later.
 happen and every photo serves at full size. Start one — see
 [Running the queue locally](#running-the-queue-locally).
 
+### The leaderboard
+
+Two boards over the same ledger: **all-time**, and **monthly** restricted to one
+calendar month in the site timezone. `/leaderboard` is public — the standings
+are the shop window — and signing in adds one thing: your own row, pinned,
+wherever it falls.
+
+Nothing is stored. Every figure is `SUM(points_log.points)` computed live, which
+is what lets a position be traced back to the entries behind it.
+
+**Tie-break:** equal points go to whoever got there first, meaning the earlier
+*last* contributing entry. Member id is the final tiebreak, purely so the order
+is total and stable rather than left to the database. The pinned "you are #N"
+is computed by counting members who rank above you, using the same rule spelled
+out as a filter — the two must agree exactly, or your pinned rank would
+disagree with the row you appear on.
+
+**Caching** is per page, keyed
+`leaderboard:{board}:v{version}:page:{n}`. Invalidation bumps the version
+integer rather than deleting keys: the pages are spread over an unknown number
+of them, and finding them all would mean scanning Redis. Orphaned pages fall
+out on their own TTL.
+
+The bump is event-driven — `PointsLogEntryObserver` fires on every ledger
+write, and drops only the two boards that entry can affect (its own month, and
+all-time). A member who has just been told they earned points expects to see
+them; five minutes of "your upload did nothing" gets reported as a bug. The
+five-minute TTL is a backstop for a bump that never happened, not the primary
+mechanism.
+
+Measured on 505 members / 1,476 ledger rows: **14.0 ms and 3 queries cold,
+1.3 ms and 0 queries warm.**
+
+`/admin/leaderboard` has a **Recalculate** button. It recalculates nothing —
+there is no stored score to rewrite — it drops the cached pages so the next
+read rebuilds from the ledger. That is exactly why it is safe to press, and it
+exists for the case where cache and ledger have drifted anyway.
+
 ### Settings
 
 Key/value rows in `settings`, cached, read through the global `setting()`
@@ -405,7 +448,7 @@ The platform is built in phases; see
 | 1     | Auth & user system                    | ✅     |
 | 2     | Admin panel core                      | ✅     |
 | 3     | Daily photo upload & points engine    | ✅     |
-| 4     | Leaderboard                           |        |
+| 4     | Leaderboard                           | ✅     |
 | 5     | Exhibition / event system             |        |
 | 6     | Judging panel                         |        |
 | 7     | Exhibition gallery & archive          |        |

@@ -25,7 +25,7 @@ class RolePermissionSeederTest extends AdminTestCase
         $this->assertSame(
             [
                 'activity-log.view', 'backups.manage', 'contact-messages.delete', 'contact-messages.manage', 'contact-messages.view',
-                'dashboard.view', 'horizon.view', 'media.manage', 'menus.manage', 'pages.create', 'pages.delete', 'pages.update',
+                'dashboard.view', 'horizon.view', 'leaderboard.manage', 'media.manage', 'menus.manage', 'pages.create', 'pages.delete', 'pages.update',
                 'pages.view', 'permissions.manage', 'roles.manage', 'settings.integrations.manage', 'settings.manage',
                 'upload-calendars.manage', 'users.create', 'users.delete', 'users.update', 'users.view',
             ],
@@ -80,6 +80,7 @@ class RolePermissionSeederTest extends AdminTestCase
                 'settings.integrations.manage', 'settings.manage', 'pages.view', 'pages.create', 'pages.update',
                 'pages.delete', 'media.manage', 'contact-messages.view', 'contact-messages.manage', 'contact-messages.delete',
                 'activity-log.view', 'backups.manage', 'horizon.view', 'upload-calendars.manage',
+                'leaderboard.manage',
             ],
             $admin->permissions->pluck('name')->all(),
         );
@@ -100,13 +101,14 @@ class RolePermissionSeederTest extends AdminTestCase
         $this->assertFalse($editor->hasPermissionTo('backups.manage'));
         $this->assertFalse($editor->hasPermissionTo('horizon.view'));
         $this->assertFalse($editor->hasPermissionTo('upload-calendars.manage'));
+        $this->assertFalse($editor->hasPermissionTo('leaderboard.manage'));
     }
 
     public function test_it_seeds_the_menus_table_matching_the_config_driven_menu()
     {
         $this->runRoleSeeder();
 
-        $this->assertSame(15, Menu::query()->count());
+        $this->assertSame(16, Menu::query()->count());
 
         $settings = Menu::query()->where('label', 'Settings')->firstOrFail();
         $this->assertNull($settings->parent_id);
@@ -120,8 +122,8 @@ class RolePermissionSeederTest extends AdminTestCase
         $this->runRoleSeeder();
         $this->runRoleSeeder();
 
-        $this->assertSame(22, Permission::query()->count());
+        $this->assertSame(23, Permission::query()->count());
         $this->assertSame(5, Role::query()->count());
-        $this->assertSame(15, Menu::query()->count());
+        $this->assertSame(16, Menu::query()->count());
     }
 }

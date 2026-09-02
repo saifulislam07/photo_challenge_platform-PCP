@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\LeaderboardController as AdminLeaderboardController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\NotificationController;
@@ -184,6 +185,14 @@ Route::prefix((string) config('admin-kit.route.prefix'))
                         Route::delete('{contactMessage}', [ContactMessageController::class, 'destroy'])->name('destroy');
                         Route::post('bulk-delete', [ContactMessageController::class, 'bulkDelete'])->name('bulk-destroy');
                     });
+                });
+
+                // The standings (Phase 4). Read-only, plus the cache-clearing
+                // override -- see the controller for why that is not a
+                // recalculation of anything stored.
+                Route::middleware('checkpermission:leaderboard.manage')->group(function (): void {
+                    Route::get('leaderboard', [AdminLeaderboardController::class, 'index'])->name('leaderboard.index');
+                    Route::post('leaderboard/recalculate', [AdminLeaderboardController::class, 'recalculate'])->name('leaderboard.recalculate');
                 });
 
                 // The daily challenge's schedule (Phase 3). Members can only

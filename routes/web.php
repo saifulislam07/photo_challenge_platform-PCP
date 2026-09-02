@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ChallengeController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\LeaderboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
@@ -21,6 +22,11 @@ Route::get('robots.txt', fn () => response(
     200,
     ['Content-Type' => 'text/plain'],
 ))->name('robots');
+
+// Public: the standings are the platform's shop window, and a visitor deciding
+// whether to join should be able to see who is winning. Signing in only adds
+// your own pinned row.
+Route::get('leaderboard', [LeaderboardController::class, 'index'])->name('leaderboard');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');

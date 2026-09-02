@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use App\Listeners\Admin\BackupEventSubscriber;
 use App\Models\Admin\ContactMessage;
+use App\Models\PointsLogEntry;
 use App\Models\User;
 use App\Observers\Admin\ContactMessageObserver;
+use App\Observers\PointsLogEntryObserver;
 use App\Support\Admin\DatabaseMenuSource;
 use App\Support\Admin\IntegrationSettings;
 use App\Support\Admin\MenuManager;
@@ -141,6 +143,13 @@ class AppServiceProvider extends ServiceProvider
                 'nkRecentNotifications' => $nkNotifiable?->notifications()->latest()->limit(5)->get() ?? collect(),
             ]);
         });
+
+        // Phase 4: the leaderboard is derived from points_log, so a cached
+        // page is only valid until the ledger changes. Registered here rather
+        // than relying on the cache TTL alone -- a member who uploads and then
+        // looks at the board expects to see the points they were just told
+        // they earned.
+        PointsLogEntry::observe(PointsLogEntryObserver::class);
 
         // Phase 17: notify every admin (User::admins()) when a visitor
         // submits the public contact form. See ContactMessageObserver's
