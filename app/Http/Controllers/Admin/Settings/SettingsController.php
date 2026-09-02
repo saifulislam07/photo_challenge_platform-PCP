@@ -7,11 +7,13 @@ namespace App\Http\Controllers\Admin\Settings;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Requests\Admin\Settings\ContactSettingsRequest;
 use App\Http\Requests\Admin\Settings\GeneralSettingsRequest;
+use App\Http\Requests\Admin\Settings\PointsSettingsRequest;
 use App\Http\Requests\Admin\Settings\SeoSettingsRequest;
 use App\Http\Requests\Admin\Settings\SocialSettingsRequest;
 use App\Http\Requests\Admin\Settings\SystemSettingsRequest;
 use App\Models\User;
 use App\Notifications\Admin\SystemAlert;
+use App\Support\Admin\PointsSettings;
 use App\Support\Admin\SettingsManager;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -38,6 +40,7 @@ class SettingsController extends AdminController
             'social' => $this->settings->group('social'),
             'seo' => $seo,
             'system' => $this->settings->group('system'),
+            'points' => $this->settings->group('points') + PointsSettings::defaults(),
             'logo' => filled($general['logo_media_id'] ?? null) ? Media::query()->find($general['logo_media_id']) : null,
             'favicon' => filled($general['favicon_media_id'] ?? null) ? Media::query()->find($general['favicon_media_id']) : null,
             'defaultOgImage' => filled($seo['default_og_image_media_id'] ?? null) ? Media::query()->find($seo['default_og_image_media_id']) : null,
@@ -79,6 +82,22 @@ class SettingsController extends AdminController
         ]);
 
         return $this->redirectToTab('seo', __('SEO settings saved.'));
+    }
+
+    /**
+     * The point values the challenge runs on (Phase 3 reads these through
+     * PointsSettings). Stored as integers so callers get an int back rather
+     * than a numeric string that quietly concatenates.
+     */
+    public function updatePoints(PointsSettingsRequest $request): RedirectResponse
+    {
+        $this->settings->saveGroup('points', $request->validated(), [
+            'points_per_upload' => 'integer',
+            'points_missed_upload_penalty' => 'integer',
+            'points_exhibition_selection_bonus' => 'integer',
+        ]);
+
+        return $this->redirectToTab('points', __('Point values saved.'));
     }
 
     public function updateSystem(SystemSettingsRequest $request): RedirectResponse

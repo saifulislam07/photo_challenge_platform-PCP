@@ -17,7 +17,7 @@
          there's no form: a disabled field is never submitted by the
          browser, which would only make "Save" silently fail validation. --}}
     <x-admin::alert variant="info">
-        {{ __('The :role role always carries every permission and cannot be renamed or deleted.', ['role' => $role->name]) }}
+        {{ __('The :role role always carries every permission and cannot be renamed or deleted.', ['role' => role_label($role->name)]) }}
     </x-admin::alert>
 
     <div class="nk-form__row">

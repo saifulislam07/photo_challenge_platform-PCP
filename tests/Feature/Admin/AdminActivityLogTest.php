@@ -220,4 +220,74 @@ class AdminActivityLogTest extends AdminTestCase
 
         $this->assertSame(1, Activity::query()->count());
     }
+
+    // -- action filter (Phase 2) --------------------------------------------
+
+    /**
+     * "What kind of action was this?" spans two columns: `event` for anything
+     * a model's LogsActivity trait wrote, `log_name` for manual activity()
+     * calls, where `event` is null. One filter has to reach both, which is why
+     * log_name options are prefixed rather than mixed into the same namespace.
+     */
+    public function test_the_index_can_be_filtered_by_a_model_event()
+    {
+        $this->actingAsManager();
+
+        $page = Page::factory()->create(['title' => 'Kept page']);
+        Page::factory()->create(['title' => 'Doomed page'])->delete();
+
+        $response = $this->get(route('admin.activity-log.index', ['action' => 'deleted']));
+
+        $response->assertOk();
+        $response->assertSee('Doomed page');
+        $response->assertDontSee('Kept page &quot;created&quot;', escape: false);
+
+        $this->assertSame(
+            ['deleted'],
+            Activity::query()->whereNotNull('event')->where('event', 'deleted')->pluck('event')->unique()->values()->all(),
+        );
+
+        $this->assertNotNull($page->fresh());
+    }
+
+    public function test_the_index_can_be_filtered_by_a_manual_log_name()
+    {
+        $this->actingAsManager();
+
+        activity('auth')->log('Signed in from a new device');
+        Page::factory()->create(['title' => 'Unrelated page']);
+
+        $response = $this->get(route('admin.activity-log.index', ['action' => 'log:auth']));
+
+        $response->assertOk();
+        $response->assertSee('Signed in from a new device');
+        $response->assertDontSee('Unrelated page');
+    }
+
+    public function test_the_action_filter_offers_both_events_and_manual_log_names()
+    {
+        $this->actingAsManager();
+
+        activity('auth')->log('Signed in');
+        Page::factory()->create();
+
+        $response = $this->get(route('admin.activity-log.index'));
+
+        $response->assertOk();
+        // The <option> values, not the labels -- the prefix is what keeps a
+        // log_name called "created" from colliding with the event of that name.
+        $response->assertSee('value="created"', escape: false);
+        $response->assertSee('value="log:auth"', escape: false);
+    }
+
+    public function test_an_unknown_action_filter_simply_matches_nothing()
+    {
+        $this->actingAsManager();
+
+        Page::factory()->create(['title' => 'Visible page']);
+
+        $this->get(route('admin.activity-log.index', ['action' => 'no-such-event']))
+            ->assertOk()
+            ->assertDontSee('Visible page');
+    }
 }

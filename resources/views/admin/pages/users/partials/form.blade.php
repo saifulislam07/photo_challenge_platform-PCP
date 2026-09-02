@@ -63,7 +63,7 @@
             <x-admin::form.checkbox
                 name="roles[]"
                 :value="$role->name"
-                :label="$role->name"
+                :label="role_label($role->name)"
                 :checked="in_array($role->name, $checkedRoles, true)"
             />
         @empty

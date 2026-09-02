@@ -194,6 +194,7 @@ Route::prefix((string) config('admin-kit.route.prefix'))
                         Route::post('contact', [SettingsController::class, 'updateContact'])->name('contact.update');
                         Route::post('social', [SettingsController::class, 'updateSocial'])->name('social.update');
                         Route::post('seo', [SettingsController::class, 'updateSeo'])->name('seo.update');
+                        Route::post('points', [SettingsController::class, 'updatePoints'])->name('points.update');
                         Route::post('system', [SettingsController::class, 'updateSystem'])->name('system.update');
                     });
 

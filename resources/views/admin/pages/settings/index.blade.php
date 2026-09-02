@@ -8,6 +8,7 @@
         'contact' => __('Contact'),
         'social' => __('Social'),
         'seo' => __('SEO'),
+        'points' => __('Points'),
         'system' => __('System'),
     ];
     $nkActiveTab = array_key_exists((string) request('tab'), $nkTabs) ? (string) request('tab') : 'general';
@@ -51,6 +52,10 @@
 
         <div class="nk-tabs__panel" role="tabpanel" x-show="tab === 'seo'" x-cloak>
             @include('admin::pages.settings.partials.seo')
+        </div>
+
+        <div class="nk-tabs__panel" role="tabpanel" x-show="tab === 'points'" x-cloak>
+            @include('admin::pages.settings.partials.points')
         </div>
 
         <div class="nk-tabs__panel" role="tabpanel" x-show="tab === 'system'" x-cloak>

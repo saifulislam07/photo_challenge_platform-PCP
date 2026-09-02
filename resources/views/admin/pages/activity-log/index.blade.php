@@ -25,6 +25,11 @@
             'label' => __('Subject'),
             'format' => fn ($activity) => $activity->subject_type ? e(Str::headline(class_basename($activity->subject_type))) : '—',
         ],
+        [
+            'key' => 'event',
+            'label' => __('Action'),
+            'format' => fn ($activity) => e(Str::headline((string) ($activity->event ?: $activity->log_name))),
+        ],
     ];
 @endphp
 
@@ -52,6 +57,14 @@
                 :label="__('Subject type')"
                 :options="['' => __('All types')] + $subjectTypeOptions"
                 :value="$filters['subject_type'] ?? ''"
+                onchange="this.form.submit()"
+            />
+
+            <x-admin::form.select
+                name="action"
+                :label="__('Action')"
+                :options="['' => __('All actions')] + $actionOptions"
+                :value="$filters['action'] ?? ''"
                 onchange="this.form.submit()"
             />
 

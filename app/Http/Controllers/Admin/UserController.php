@@ -45,7 +45,10 @@ class UserController extends AdminController
 
         return view('admin::pages.users.index', [
             'users' => $users,
-            'roleOptions' => Role::query()->orderBy('name')->pluck('name', 'name'),
+            // Keyed on the stored slug (that is what the filter matches on),
+            // labelled with role_label() so the dropdown reads "Super Admin"
+            // rather than "super-admin".
+            'roleOptions' => Role::query()->orderBy('name')->pluck('name', 'name')->map(role_label(...)),
             'currentRole' => (string) $role,
         ]);
     }

@@ -242,10 +242,15 @@ by default) passes it for free through the `Gate::before()` hook in
 
 ```
 app/
-├── Admin/            Reserved: admin-module classes that are not controllers,
-│                     requests or resources (those keep their PSR-4 homes under
-│                     Http/Controllers/Admin, Http/Requests/Admin, …). Use it
-│                     for admin-only actions, exporters and view models.
+├── Http/Controllers/Admin/   The admin panel's controllers. Everything the
+│                     panel owns lives in an `Admin` sub-namespace of the
+│                     directory it belongs to by Laravel convention —
+│                     Http/Requests/Admin, Models/Admin, Support/Admin,
+│                     Notifications/Admin, Console/Commands/Admin — rather
+│                     than under a single top-level App\Admin\. Same module
+│                     boundary, no fight with framework convention, and
+│                     extracting it as a package later is a composer autoload
+│                     map away either way.
 ├── DTOs/             Immutable data carriers passed between layers. A DTO has
 │                     no behaviour beyond construction and simple accessors —
 │                     if it queries or writes, it belongs in a Service.
@@ -267,6 +272,18 @@ The admin panel is self-contained by design — `routes/admin.php`,
 `config/admin-kit.php`, `resources/views/admin` and the `Admin` sub-namespaces
 — so it can be lifted into its own Composer package later without touching the
 rest of the application.
+
+### Settings
+
+Key/value rows in `settings`, cached, read through the global `setting()`
+helper (`setting('site_name', 'PCP')`) or `SettingsManager::group()`. The admin
+UI is one page of tabs at `/admin/settings`, each posting to its own action.
+
+Values a subsystem depends on get a named accessor rather than a bare
+`setting()` call with an inline fallback — see `Support\Admin\PointsSettings`,
+which is the one door the points engine reads through. A default repeated at
+every call site is a default that eventually disagrees with itself, and uploads
+then pay different amounts depending on which code path credited them.
 
 ### Admin theme
 
@@ -315,7 +332,7 @@ The platform is built in phases; see
 | ----- | ------------------------------------- | ------ |
 | 0     | Foundation & standards                | ✅     |
 | 1     | Auth & user system                    | ✅     |
-| 2     | Admin panel core                      |        |
+| 2     | Admin panel core                      | ✅     |
 | 3     | Daily photo upload & points engine    |        |
 | 4     | Leaderboard                           |        |
 | 5     | Exhibition / event system             |        |
