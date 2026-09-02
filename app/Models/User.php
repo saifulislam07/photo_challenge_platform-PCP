@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\Admin\UserStatus;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,6 +18,8 @@ use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -25,6 +27,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property int $id
  * @property string $name
  * @property string $email
+ * @property string|null $bio
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property UserStatus $status
@@ -36,12 +39,21 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'status', 'avatar_media_id'])]
+#[Fillable(['name', 'email', 'bio', 'password', 'status', 'avatar_media_id'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable implements PasskeyUser
+/**
+ * Implements MustVerifyEmail so the `verified` middleware actually bites: it
+ * is a no-op for models that do not, which meant registration mailed a
+ * verification link nobody ever had to click. Phase 1 makes verification a
+ * precondition for taking part -- uploading, points, exhibitions -- rather
+ * than a suggestion.
+ */
+class User extends Authenticatable implements HasMedia, MustVerifyEmail, PasskeyUser
 {
+    public const AVATAR_COLLECTION = 'avatar';
+
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, LogsActivity, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasFactory, HasRoles, InteractsWithMedia, LogsActivity, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
      * logOnly(), not logFillable() -- $fillable includes 'password', which
@@ -76,22 +88,80 @@ class User extends Authenticatable implements PasskeyUser
         ];
     }
 
+    /**
+     * The guard spatie/laravel-permission stores this model's roles and
+     * permissions under.
+     *
+     * Pinned explicitly because the panel runs on its own session guard.
+     * Spatie infers a model's guard from config('auth.defaults.guard') when
+     * nothing overrides it, and Auth::shouldUse() -- which SetAdminGuard calls
+     * on every admin request, and which actingAs() calls in tests -- rewrites
+     * exactly that config value. Left to infer, every permission row seeded on
+     * 'web' would stop matching the moment a request entered /admin, and every
+     * check would quietly return false.
+     *
+     * One name, both guards: which session a person signed in through has no
+     * bearing on what they are allowed to do.
+     */
+    public function guardName(): string
+    {
+        return (string) config('admin-kit.permission_guard', 'web');
+    }
+
     public function isSuspended(): bool
     {
         return $this->status === UserStatus::Suspended;
     }
 
     /**
-     * Every user with at least one role -- a public Fortify signup never
-     * gets one, so this is what "an admin" means for notification-recipient
-     * purposes (Phase 17) without needing a separate flag or model.
+     * Everyone with a job in the admin panel -- the recipients of admin
+     * alerts (Phase 17).
+     *
+     * "Has any role" used to be enough, because a public signup got none. That
+     * stopped being true in Phase 1: every registered member now carries the
+     * `user` role, so the plain check would mail an internal backup-failure
+     * alert to the entire membership. The role that marks an ordinary
+     * participant is therefore excluded by name.
      *
      * @param  Builder<User>  $query
      * @return Builder<User>
      */
     public function scopeAdmins(Builder $query): Builder
     {
-        return $query->whereHas('roles');
+        return $query->whereHas(
+            'roles',
+            fn (Builder $roles) => $roles->where('name', '!=', (string) config('admin-kit.roles.member_role')),
+        );
+    }
+
+    /**
+     * The member's own profile photo, uploaded from their profile settings.
+     *
+     * singleFile(): a new upload replaces the old one rather than stacking up,
+     * so there is never a question of which of three avatars is current, and
+     * the previous file is deleted instead of lingering on the disk.
+     *
+     * This is separate from avatar_media_id below, which points at an image an
+     * admin picked out of the shared media library. Both exist because they
+     * answer to different people; avatarUrl() decides which one wins.
+     */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection(self::AVATAR_COLLECTION)
+            ->singleFile()
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp']);
+    }
+
+    public function registerMediaConversions(?Media $media = null): void
+    {
+        // Non-queued: an avatar is small, and it is the one image a member
+        // looks at immediately after uploading it. A queued conversion would
+        // show them a broken image until a worker got round to it.
+        $this->addMediaConversion('thumbnail')
+            ->performOnCollections(self::AVATAR_COLLECTION)
+            ->nonQueued()
+            ->width(200)
+            ->height(200);
     }
 
     /**
@@ -105,8 +175,19 @@ class User extends Authenticatable implements PasskeyUser
         return $this->belongsTo(Media::class, 'avatar_media_id');
     }
 
+    /**
+     * The member's own upload wins over an admin-picked library image: the
+     * person whose face it is gets the last word. Falls back to the library
+     * pick, then to null, which the views render as initials.
+     */
     public function avatarUrl(): ?string
     {
+        $own = $this->getFirstMedia(self::AVATAR_COLLECTION);
+
+        if ($own !== null) {
+            return $own->getUrl('thumbnail');
+        }
+
         return $this->avatar?->getUrl('thumbnail');
     }
 }

@@ -9,14 +9,14 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Spatie\Permission\Models\Permission;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
 /**
  * The admin side of Contact Messages (Phase 16): listing (DataTable) with
  * status filter, bulk status updates + bulk delete, and the detail/reply
  * view. Public submission is covered by ContactFormTest.
  */
-class AdminContactMessagesTest extends TestCase
+class AdminContactMessagesTest extends AdminTestCase
 {
     use RefreshDatabase;
 
@@ -25,7 +25,7 @@ class AdminContactMessagesTest extends TestCase
         parent::setUp();
 
         foreach (['contact-messages.view', 'contact-messages.manage', 'contact-messages.delete'] as $name) {
-            Permission::findOrCreate($name, config('admin-kit.guard'));
+            Permission::findOrCreate($name, config('admin-kit.permission_guard'));
         }
     }
 

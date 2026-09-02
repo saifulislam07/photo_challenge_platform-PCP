@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
 /**
  * The Users page: listing (DataTable, Phase 5), full CRUD, role/direct-
@@ -21,7 +21,7 @@ use Tests\TestCase;
  * is permission-gated (users.view/create/update/delete) as of this phase --
  * see routes/admin.php.
  */
-class AdminUsersTest extends TestCase
+class AdminUsersTest extends AdminTestCase
 {
     use RefreshDatabase;
 
@@ -30,7 +30,7 @@ class AdminUsersTest extends TestCase
         parent::setUp();
 
         foreach (['users.view', 'users.create', 'users.update', 'users.delete'] as $name) {
-            Permission::findOrCreate($name, config('admin-kit.guard'));
+            Permission::findOrCreate($name, config('admin-kit.permission_guard'));
         }
 
         Storage::fake((string) config('media-library.disk_name'));
@@ -156,7 +156,7 @@ class AdminUsersTest extends TestCase
     public function test_the_role_filter_narrows_the_list()
     {
         $this->actingAsManager();
-        Role::findOrCreate('Reporter', config('admin-kit.guard'));
+        Role::findOrCreate('Reporter', config('admin-kit.permission_guard'));
 
         $inRole = User::factory()->create(['name' => 'In Role']);
         $inRole->assignRole('Reporter');
@@ -251,8 +251,8 @@ class AdminUsersTest extends TestCase
     public function test_a_user_can_be_created_with_roles_and_direct_permissions()
     {
         $this->actingAsManager();
-        Role::findOrCreate('Reporter', config('admin-kit.guard'));
-        Permission::findOrCreate('reports.export', config('admin-kit.guard'));
+        Role::findOrCreate('Reporter', config('admin-kit.permission_guard'));
+        Permission::findOrCreate('reports.export', config('admin-kit.permission_guard'));
 
         $this->post(route('admin.users.store'), [
             'name' => 'New User',
@@ -430,7 +430,7 @@ class AdminUsersTest extends TestCase
     public function test_updating_resyncs_roles_and_direct_permissions()
     {
         $this->actingAsManager();
-        Role::findOrCreate('Reporter', config('admin-kit.guard'));
+        Role::findOrCreate('Reporter', config('admin-kit.permission_guard'));
         $target = User::factory()->create();
         $target->assignRole('Reporter');
 

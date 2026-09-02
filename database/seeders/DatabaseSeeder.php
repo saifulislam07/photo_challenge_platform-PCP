@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Database\Seeders\Admin\RolePermissionSeeder;
+use Database\Seeders\Admin\SuperAdminSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -16,16 +16,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        $user = User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'admin@example.com',
-            'password' => bcrypt('password'),
+        // Roles and permissions first: SuperAdminSeeder assigns one of them.
+        $this->call([
+            RolePermissionSeeder::class,
+            SuperAdminSeeder::class,
         ]);
-
-        $this->call(RolePermissionSeeder::class);
-
-        $user->assignRole((string) config('admin-kit.roles.protected_role'));
     }
 }

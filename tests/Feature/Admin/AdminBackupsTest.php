@@ -12,7 +12,7 @@ use Spatie\Backup\Events\BackupHasFailed;
 use Spatie\Backup\Events\BackupWasSuccessful;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
 /**
  * Backups (Phase 19): the listing/download/delete UI over whatever files
@@ -24,13 +24,13 @@ use Tests\TestCase;
  * permission/redirect behaviour, and the notification pipeline is proven
  * by firing the package's own events directly, exactly as a real run would.
  */
-class AdminBackupsTest extends TestCase
+class AdminBackupsTest extends AdminTestCase
 {
     use RefreshDatabase;
 
     private function actingAsManager(): User
     {
-        Permission::findOrCreate('backups.manage', config('admin-kit.guard'));
+        Permission::findOrCreate('backups.manage', config('admin-kit.permission_guard'));
 
         $user = User::factory()->create();
         $user->givePermissionTo('backups.manage');
@@ -178,7 +178,7 @@ class AdminBackupsTest extends TestCase
     {
         Notification::fake();
         $admin = User::factory()->create();
-        $admin->assignRole(Role::findOrCreate('Admin', config('admin-kit.guard')));
+        $admin->assignRole(Role::findOrCreate('admin', config('admin-kit.permission_guard')));
 
         event(new BackupWasSuccessful('local', $this->backupName()));
 
@@ -202,7 +202,7 @@ class AdminBackupsTest extends TestCase
     {
         Notification::fake();
         $admin = User::factory()->create();
-        $admin->assignRole(Role::findOrCreate('Admin', config('admin-kit.guard')));
+        $admin->assignRole(Role::findOrCreate('admin', config('admin-kit.permission_guard')));
 
         event(new BackupHasFailed(new Exception('Disk full'), 'local', $this->backupName()));
 

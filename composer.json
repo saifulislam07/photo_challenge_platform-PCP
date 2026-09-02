@@ -14,12 +14,16 @@
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.37.2",
         "laravel/framework": "^13.17",
+        "laravel/horizon": "*",
+        "laravel/octane": "*",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
+        "predis/predis": "*",
         "spatie/laravel-activitylog": "*",
         "spatie/laravel-backup": "*",
         "spatie/laravel-medialibrary": "*",
-        "spatie/laravel-permission": "^8.3"
+        "spatie/laravel-permission": "^8.3",
+        "spatie/laravel-sluggable": "*"
     },
     "require-dev": {
         "fakerphp/faker": "^1.24",
@@ -77,6 +81,9 @@
         ],
         "types:check": [
             "phpstan analyse"
+        ],
+        "analyse": [
+            "@types:check"
         ],
         "test": [
             "@php artisan config:clear --ansi",

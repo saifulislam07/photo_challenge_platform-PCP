@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
 /**
  * The Activity Log (Phase 18): auto-logging via LogsActivity on
@@ -21,13 +21,13 @@ use Tests\TestCase;
  * the retention-purge command. AuthLogger's own auth-event logging is
  * covered by AdminLoginTest/AdminProfileTest, not duplicated here.
  */
-class AdminActivityLogTest extends TestCase
+class AdminActivityLogTest extends AdminTestCase
 {
     use RefreshDatabase;
 
     private function actingAsManager(): User
     {
-        Permission::findOrCreate('activity-log.view', config('admin-kit.guard'));
+        Permission::findOrCreate('activity-log.view', config('admin-kit.permission_guard'));
 
         $user = User::factory()->create();
         $user->givePermissionTo('activity-log.view');
@@ -96,8 +96,8 @@ class AdminActivityLogTest extends TestCase
 
     public function test_creating_updating_and_deleting_a_role_is_logged()
     {
-        Permission::findOrCreate('roles.manage', config('admin-kit.guard'));
-        Permission::findOrCreate('reports.export', config('admin-kit.guard'));
+        Permission::findOrCreate('roles.manage', config('admin-kit.permission_guard'));
+        Permission::findOrCreate('reports.export', config('admin-kit.permission_guard'));
         $actor = $this->actingAsManager();
         $actor->givePermissionTo('roles.manage');
 
@@ -127,7 +127,7 @@ class AdminActivityLogTest extends TestCase
 
     public function test_creating_and_deleting_a_permission_is_logged()
     {
-        Permission::findOrCreate('permissions.manage', config('admin-kit.guard'));
+        Permission::findOrCreate('permissions.manage', config('admin-kit.permission_guard'));
         $actor = $this->actingAsManager();
         $actor->givePermissionTo('permissions.manage');
 

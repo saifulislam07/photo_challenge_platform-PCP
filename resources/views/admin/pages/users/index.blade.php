@@ -30,7 +30,7 @@
         [
             'key' => 'roles',
             'label' => __('Roles'),
-            'format' => fn ($user) => e($user->roles->pluck('name')->implode(', ')),
+            'format' => fn ($user) => e($user->roles->pluck('name')->map(role_label(...))->implode(', ')),
         ],
         [
             'key' => 'created_at',

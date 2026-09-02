@@ -7,6 +7,7 @@ use App\Actions\Fortify\ResetUserPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -32,6 +33,7 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
+        $this->throttleRegistration();
     }
 
     /**
@@ -95,6 +97,39 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by(
                 ($request->input('credential.id') ?: $request->session()->getId()).'|'.$request->ip(),
             );
+        });
+    }
+
+    /**
+     * Rate limit account creation.
+     *
+     * Fortify throttles login, two-factor and passkeys but leaves the
+     * registration endpoint wide open, which is what a script would reach for
+     * first: unlimited POSTs mean unlimited rows in `users` and unlimited
+     * verification mail sent from our domain to addresses we did not choose.
+     *
+     * Keyed on IP rather than on the submitted e-mail -- an attacker picks a
+     * fresh address every request, so an e-mail key would never accumulate
+     * hits.
+     *
+     * Attached to Fortify's own route after boot rather than re-declaring the
+     * route here: config/fortify.php has no limiter slot for registration, and
+     * replacing the route would mean owning its controller wiring too.
+     */
+    private function throttleRegistration(): void
+    {
+        RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)->by((string) $request->ip()));
+
+        $this->app->booted(function (): void {
+            $routes = Route::getRoutes();
+
+            // The framework rebuilds the name lookup table in its own booted
+            // callback, which is registered after this one and therefore runs
+            // after it -- so getByName() would come back empty here. Rebuilding
+            // it first is idempotent and costs one pass over the route list.
+            $routes->refreshNameLookups();
+
+            $routes->getByName('register.store')?->middleware('throttle:register');
         });
     }
 }

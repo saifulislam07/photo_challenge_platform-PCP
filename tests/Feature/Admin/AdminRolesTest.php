@@ -6,9 +6,9 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
-class AdminRolesTest extends TestCase
+class AdminRolesTest extends AdminTestCase
 {
     use RefreshDatabase;
 
@@ -16,9 +16,9 @@ class AdminRolesTest extends TestCase
     {
         parent::setUp();
 
-        Permission::findOrCreate('roles.manage', config('admin-kit.guard'));
-        Permission::findOrCreate('reports.view', config('admin-kit.guard'));
-        Permission::findOrCreate('reports.export', config('admin-kit.guard'));
+        Permission::findOrCreate('roles.manage', config('admin-kit.permission_guard'));
+        Permission::findOrCreate('reports.view', config('admin-kit.permission_guard'));
+        Permission::findOrCreate('reports.export', config('admin-kit.permission_guard'));
     }
 
     private function actingAsManager(): User
@@ -50,7 +50,7 @@ class AdminRolesTest extends TestCase
     public function test_the_index_page_lists_roles_with_counts()
     {
         $manager = $this->actingAsManager();
-        $role = Role::findOrCreate('Reporter', config('admin-kit.guard'));
+        $role = Role::findOrCreate('Reporter', config('admin-kit.permission_guard'));
         $role->givePermissionTo('reports.view');
         $manager->assignRole($role);
 
@@ -75,7 +75,7 @@ class AdminRolesTest extends TestCase
     public function test_a_role_name_must_be_unique()
     {
         $this->actingAsManager();
-        Role::findOrCreate('Reporter', config('admin-kit.guard'));
+        Role::findOrCreate('Reporter', config('admin-kit.permission_guard'));
 
         $this->post(route('admin.roles.store'), ['name' => 'Reporter'])
             ->assertSessionHasErrors('name');
@@ -94,7 +94,7 @@ class AdminRolesTest extends TestCase
     public function test_the_edit_form_shows_currently_assigned_permissions()
     {
         $this->actingAsManager();
-        $role = Role::findOrCreate('Reporter', config('admin-kit.guard'));
+        $role = Role::findOrCreate('Reporter', config('admin-kit.permission_guard'));
         $role->givePermissionTo('reports.view');
 
         $this->get(route('admin.roles.edit', $role))
@@ -106,7 +106,7 @@ class AdminRolesTest extends TestCase
     public function test_updating_a_role_renames_it_and_resyncs_permissions()
     {
         $this->actingAsManager();
-        $role = Role::findOrCreate('Reporter', config('admin-kit.guard'));
+        $role = Role::findOrCreate('Reporter', config('admin-kit.permission_guard'));
         $role->givePermissionTo('reports.view');
 
         $this->put(route('admin.roles.update', $role), [
@@ -122,7 +122,7 @@ class AdminRolesTest extends TestCase
     public function test_a_role_can_be_deleted()
     {
         $this->actingAsManager();
-        $role = Role::findOrCreate('Reporter', config('admin-kit.guard'));
+        $role = Role::findOrCreate('Reporter', config('admin-kit.permission_guard'));
 
         $this->delete(route('admin.roles.destroy', $role))
             ->assertRedirect(route('admin.roles.index'));
@@ -133,7 +133,7 @@ class AdminRolesTest extends TestCase
     public function test_the_protected_role_cannot_be_deleted()
     {
         $this->actingAsManager();
-        $role = Role::findOrCreate($this->protectedRoleName(), config('admin-kit.guard'));
+        $role = Role::findOrCreate($this->protectedRoleName(), config('admin-kit.permission_guard'));
 
         $this->delete(route('admin.roles.destroy', $role))
             ->assertRedirect(route('admin.roles.index'));
@@ -144,7 +144,7 @@ class AdminRolesTest extends TestCase
     public function test_the_protected_role_cannot_be_renamed_or_stripped_of_permissions()
     {
         $this->actingAsManager();
-        $role = Role::findOrCreate($this->protectedRoleName(), config('admin-kit.guard'));
+        $role = Role::findOrCreate($this->protectedRoleName(), config('admin-kit.permission_guard'));
         $role->givePermissionTo(Permission::query()->get());
 
         $this->put(route('admin.roles.update', $role), [
@@ -163,7 +163,7 @@ class AdminRolesTest extends TestCase
     public function test_the_protected_roles_edit_page_offers_no_editable_form()
     {
         $this->actingAsManager();
-        $role = Role::findOrCreate($this->protectedRoleName(), config('admin-kit.guard'));
+        $role = Role::findOrCreate($this->protectedRoleName(), config('admin-kit.permission_guard'));
 
         // The page has a form regardless -- the topbar's own sign-out button
         // is one -- so what actually matters is that nothing posts back to
@@ -178,8 +178,8 @@ class AdminRolesTest extends TestCase
     public function test_bulk_delete_removes_selected_roles_but_never_the_protected_one()
     {
         $this->actingAsManager();
-        $protected = Role::findOrCreate($this->protectedRoleName(), config('admin-kit.guard'));
-        $victim = Role::findOrCreate('Temp Role', config('admin-kit.guard'));
+        $protected = Role::findOrCreate($this->protectedRoleName(), config('admin-kit.permission_guard'));
+        $victim = Role::findOrCreate('Temp Role', config('admin-kit.permission_guard'));
 
         $this->post(route('admin.roles.bulk-destroy'), [
             'ids' => [$protected->id, $victim->id],

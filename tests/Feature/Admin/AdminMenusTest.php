@@ -6,9 +6,9 @@ use App\Models\Admin\Menu;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
-class AdminMenusTest extends TestCase
+class AdminMenusTest extends AdminTestCase
 {
     use RefreshDatabase;
 
@@ -16,7 +16,7 @@ class AdminMenusTest extends TestCase
     {
         parent::setUp();
 
-        Permission::findOrCreate('menus.manage', config('admin-kit.guard'));
+        Permission::findOrCreate('menus.manage', config('admin-kit.permission_guard'));
     }
 
     private function actingAsManager(): User
@@ -241,7 +241,7 @@ class AdminMenusTest extends TestCase
     public function test_the_permission_picker_lists_existing_permissions()
     {
         $this->actingAsManager();
-        Permission::findOrCreate('reports.export', config('admin-kit.guard'));
+        Permission::findOrCreate('reports.export', config('admin-kit.permission_guard'));
 
         $this->get(route('admin.menus.create'))->assertSee('reports.export');
     }
@@ -249,7 +249,7 @@ class AdminMenusTest extends TestCase
     public function test_a_menu_item_can_require_a_permission_to_be_visible()
     {
         $this->actingAsManager();
-        Permission::findOrCreate('reports.export', config('admin-kit.guard'));
+        Permission::findOrCreate('reports.export', config('admin-kit.permission_guard'));
 
         $this->post(route('admin.menus.store'), [
             'label' => 'Reports',

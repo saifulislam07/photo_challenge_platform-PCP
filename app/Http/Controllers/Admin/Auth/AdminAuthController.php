@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Auth;
 
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Requests\Admin\Auth\LoginRequest;
+use App\Models\User;
 use App\Support\Admin\AuthLogger;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\View\View;
@@ -64,20 +65,37 @@ class AdminAuthController extends AdminController
     }
 
     /**
-     * Extension point for a second factor.
+     * Divert to the second factor when the account has one.
      *
-     * Returning a RedirectResponse here diverts the user to a challenge
-     * screen instead of completing the login. Left unimplemented on purpose:
-     * config('admin-kit.auth.two_factor') is the switch, and wiring it to
-     * laravel/fortify's TwoFactorAuthenticatable is a later phase.
+     * The password step has already run and started a session, so the first
+     * thing this does is take it away again: nothing may stay authenticated
+     * between the two factors, or "2FA" would be a screen an attacker could
+     * simply navigate away from. The user's id is parked in the session
+     * instead, and TwoFactorChallengeController completes the sign-in.
+     *
+     * Returns null -- letting the login through -- when the feature is off, or
+     * when this account has not confirmed an authenticator. 2FA is enrolled
+     * per admin (TwoFactorController), not imposed on everyone at once, so an
+     * account without one must still be able to sign in and go set it up.
      */
-    protected function twoFactorChallenge(Request $request, Authenticatable $user): ?RedirectResponse
+    protected function twoFactorChallenge(LoginRequest $request, Authenticatable $user): ?RedirectResponse
     {
         if (! config('admin-kit.auth.two_factor', false)) {
             return null;
         }
 
-        return null;
+        if (! $user instanceof User || ! $user->hasEnabledTwoFactorAuthentication()) {
+            return null;
+        }
+
+        Auth::guard((string) config('admin-kit.guard'))->logout();
+
+        $request->session()->put([
+            TwoFactorChallengeController::PENDING_ID => $user->getKey(),
+            TwoFactorChallengeController::PENDING_REMEMBER => $request->remember(),
+        ]);
+
+        return redirect()->route('admin.two-factor.challenge');
     }
 
     protected function redirectTo(): string

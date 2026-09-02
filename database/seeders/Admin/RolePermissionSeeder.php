@@ -10,13 +10,25 @@ use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 /**
- * Base permissions + the three starter roles the plan names (Super Admin,
- * Admin, Editor), plus a matching seed of the `menus` table so switching
- * ADMIN_MENU_DRIVER to "database" later costs nothing but flipping the env
- * var -- see DatabaseMenuSource.
+ * Base permissions + the platform's five roles, plus a matching seed of the
+ * `menus` table so switching ADMIN_MENU_DRIVER to "database" later costs
+ * nothing but flipping the env var -- see DatabaseMenuSource.
+ *
+ * Role names are lower-case slugs (super-admin, admin, editor, judge, user)
+ * rather than display strings, so the same identifier survives a trip through
+ * a URL, a JSON payload and the Flutter client unchanged. Views render them
+ * through Str::headline() when a human has to read one.
  */
 class RolePermissionSeeder extends Seeder
 {
+    public const ROLE_ADMIN = 'admin';
+
+    public const ROLE_EDITOR = 'editor';
+
+    public const ROLE_JUDGE = 'judge';
+
+    public const ROLE_MEMBER = 'user';
+
     /**
      * @var list<string>
      */
@@ -41,11 +53,12 @@ class RolePermissionSeeder extends Seeder
         'contact-messages.delete',
         'activity-log.view',
         'backups.manage',
+        'horizon.view',
     ];
 
     public function run(): void
     {
-        $guard = (string) config('admin-kit.guard');
+        $guard = (string) config('admin-kit.permission_guard');
 
         foreach (self::PERMISSIONS as $name) {
             Permission::findOrCreate($name, $guard);
@@ -57,7 +70,7 @@ class RolePermissionSeeder extends Seeder
         Role::findOrCreate((string) config('admin-kit.roles.protected_role'), $guard)
             ->syncPermissions(Permission::query()->where('guard_name', $guard)->get());
 
-        Role::findOrCreate('Admin', $guard)->syncPermissions([
+        Role::findOrCreate(self::ROLE_ADMIN, $guard)->syncPermissions([
             'dashboard.view',
             'users.view',
             'users.create',
@@ -75,6 +88,7 @@ class RolePermissionSeeder extends Seeder
             'contact-messages.delete',
             'activity-log.view',
             'backups.manage',
+            'horizon.view',
         ]);
 
         // Editor manages content (can write and publish pages, and needs
@@ -82,7 +96,7 @@ class RolePermissionSeeder extends Seeder
         // and stays read-only on Users -- same shape as before, just with
         // the CMS and Media Library added. Can read and reply to contact
         // messages (a content-adjacent task) but not delete them.
-        Role::findOrCreate('Editor', $guard)->syncPermissions([
+        Role::findOrCreate(self::ROLE_EDITOR, $guard)->syncPermissions([
             'dashboard.view',
             'users.view',
             'pages.view',
@@ -92,6 +106,19 @@ class RolePermissionSeeder extends Seeder
             'contact-messages.view',
             'contact-messages.manage',
         ]);
+
+        // Judges score exhibition submissions (Phase 6) and need to reach the
+        // panel to do it, but nothing else in it. The judging permissions
+        // themselves arrive with the feature; the role exists from Phase 1 so
+        // an admin can hand it out before then.
+        Role::findOrCreate(self::ROLE_JUDGE, $guard)->syncPermissions([
+            'dashboard.view',
+        ]);
+
+        // Every registered member. Deliberately carries no permissions: it
+        // marks someone as an ordinary participant, and its absence -- not its
+        // presence -- is what User::scopeAdmins() keys on.
+        Role::findOrCreate(self::ROLE_MEMBER, $guard)->syncPermissions([]);
 
         $this->seedMenus();
     }
@@ -143,6 +170,7 @@ class RolePermissionSeeder extends Seeder
             ['label' => 'Roles', 'route' => 'admin.roles.index', 'permission_name' => 'roles.manage'],
             ['label' => 'Permissions', 'route' => 'admin.permissions.index', 'permission_name' => 'permissions.manage'],
             ['label' => 'Activity Log', 'route' => 'admin.activity-log.index', 'permission_name' => 'activity-log.view'],
+            ['label' => 'Queue Monitor', 'url' => '/'.ltrim((string) config('horizon.path', 'horizon'), '/'), 'permission_name' => 'horizon.view'],
         ];
 
         foreach ($children as $order => $child) {

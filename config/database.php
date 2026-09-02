@@ -145,7 +145,7 @@ return [
 
     'redis' => [
 
-        'client' => env('REDIS_CLIENT', 'phpredis'),
+        'client' => env('REDIS_CLIENT', 'predis'),
 
         'options' => [
             'cluster' => env('REDIS_CLUSTER', 'redis'),
@@ -153,17 +153,32 @@ return [
             'persistent' => env('REDIS_PERSISTENT', false),
         ],
 
+        /*
+        |----------------------------------------------------------------------
+        | One logical database per subsystem
+        |----------------------------------------------------------------------
+        |
+        | Each subsystem gets its own Redis database index so that flushing one
+        | never takes the others with it -- `cache:clear` must not log every
+        | user out, and must not drop queued jobs on the floor.
+        |
+        |   DB 0 -- cache      (config/cache.php, store "redis")
+        |   DB 1 -- session    (config/session.php, SESSION_CONNECTION=session)
+        |   DB 2 -- queue      (config/queue.php + Horizon, config/horizon.php)
+        |   DB 3 -- default    (ad-hoc Redis::get()/set() from application code)
+        |
+        | Keep 'default' off the other three: anything reaching for Redis
+        | directly lands there instead of writing into a managed keyspace.
+        |
+        */
+
         'default' => [
             'url' => env('REDIS_URL'),
             'host' => env('REDIS_HOST', '127.0.0.1'),
             'username' => env('REDIS_USERNAME'),
             'password' => env('REDIS_PASSWORD'),
             'port' => env('REDIS_PORT', '6379'),
-            'database' => env('REDIS_DB', '0'),
-            'max_retries' => env('REDIS_MAX_RETRIES', 3),
-            'backoff_algorithm' => env('REDIS_BACKOFF_ALGORITHM', 'decorrelated_jitter'),
-            'backoff_base' => env('REDIS_BACKOFF_BASE', 100),
-            'backoff_cap' => env('REDIS_BACKOFF_CAP', 1000),
+            'database' => env('REDIS_DB', '3'),
         ],
 
         'cache' => [
@@ -172,11 +187,25 @@ return [
             'username' => env('REDIS_USERNAME'),
             'password' => env('REDIS_PASSWORD'),
             'port' => env('REDIS_PORT', '6379'),
-            'database' => env('REDIS_CACHE_DB', '1'),
-            'max_retries' => env('REDIS_MAX_RETRIES', 3),
-            'backoff_algorithm' => env('REDIS_BACKOFF_ALGORITHM', 'decorrelated_jitter'),
-            'backoff_base' => env('REDIS_BACKOFF_BASE', 100),
-            'backoff_cap' => env('REDIS_BACKOFF_CAP', 1000),
+            'database' => env('REDIS_CACHE_DB', '0'),
+        ],
+
+        'session' => [
+            'url' => env('REDIS_URL'),
+            'host' => env('REDIS_HOST', '127.0.0.1'),
+            'username' => env('REDIS_USERNAME'),
+            'password' => env('REDIS_PASSWORD'),
+            'port' => env('REDIS_PORT', '6379'),
+            'database' => env('REDIS_SESSION_DB', '1'),
+        ],
+
+        'queue' => [
+            'url' => env('REDIS_URL'),
+            'host' => env('REDIS_HOST', '127.0.0.1'),
+            'username' => env('REDIS_USERNAME'),
+            'password' => env('REDIS_PASSWORD'),
+            'port' => env('REDIS_PORT', '6379'),
+            'database' => env('REDIS_QUEUE_DB', '2'),
         ],
 
     ],

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Support\Admin\SettingsManager;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 if (! function_exists('setting')) {
     /**
@@ -57,5 +58,21 @@ if (! function_exists('format_currency')) {
         return setting('currency_position', 'prefix') === 'suffix'
             ? "{$formatted}{$symbol}"
             : "{$symbol}{$formatted}";
+    }
+}
+
+if (! function_exists('role_label')) {
+    /**
+     * Turn a role's stored slug into something a person should read:
+     * 'super-admin' -> 'Super Admin', 'judge' -> 'Judge'.
+     *
+     * Roles are stored as slugs so one identifier travels unchanged through
+     * URLs, JSON payloads and the Flutter client. That identifier is not what
+     * belongs on a screen, and every admin view that shows a role name goes
+     * through here rather than each inventing its own casing.
+     */
+    function role_label(string $name): string
+    {
+        return Str::headline($name);
     }
 }

@@ -51,7 +51,7 @@ class RoleController extends AdminController
     {
         $role = Role::query()->create([
             'name' => $request->validated('name'),
-            'guard_name' => (string) config('admin-kit.guard'),
+            'guard_name' => (string) config('admin-kit.permission_guard'),
         ]);
 
         $role->syncPermissions((array) $request->validated('permissions', []));
@@ -142,7 +142,7 @@ class RoleController extends AdminController
     private function permissionGroups(): Collection
     {
         return Permission::query()
-            ->where('guard_name', config('admin-kit.guard'))
+            ->where('guard_name', config('admin-kit.permission_guard'))
             ->orderBy('name')
             ->get()
             ->groupBy(fn (Permission $permission): string => Str::before($permission->name, '.'));

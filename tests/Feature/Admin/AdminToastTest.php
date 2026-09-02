@@ -7,9 +7,9 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
-class AdminToastTest extends TestCase
+class AdminToastTest extends AdminTestCase
 {
     use RefreshDatabase;
 

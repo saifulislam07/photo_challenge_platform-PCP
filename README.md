@@ -1,0 +1,326 @@
+# PCP — Photo Challenge Platform
+
+A photography community platform: members register for free, upload one photo a
+day, earn points, compete on a leaderboard, and enter monthly curated
+exhibitions judged by a panel.
+
+Built on **Laravel 13** with a Blade admin panel (the "NG Admin Kit" living in
+`app/Http/Controllers/Admin` + `resources/views/admin`) and a Vue 3 / Inertia
+front end for the public site.
+
+---
+
+## Requirements
+
+| Tool     | Version | Notes                                 |
+| -------- | ------- | ------------------------------------- |
+| PHP      | 8.4+    | `bcmath`, `exif`, `gd`, `intl`, `zip` |
+| MySQL    | 8.0+    | The app's database                    |
+| Redis    | 7+      | Cache, session and queue — required   |
+| Node     | 22+     | Vite build                            |
+| Composer | 2.x     |                                       |
+
+Two extras are needed only where Octane and the Horizon **worker** actually
+run (Linux / Docker), never for local development on Windows: `pcntl` and
+`posix`. See [Octane and Horizon on Windows](#octane-and-horizon-on-windows).
+
+---
+
+## Local setup
+
+```bash
+git clone <repo> && cd PCP
+```
+
+On Linux/macOS:
+
+```bash
+composer install
+```
+
+On Windows, Horizon declares `ext-pcntl`/`ext-posix`, which do not exist there.
+The dashboard and the rest of the app work fine without them; only the
+`horizon` worker process needs them:
+
+```bash
+composer install --ignore-platform-req=ext-pcntl --ignore-platform-req=ext-posix
+```
+
+Then, on either platform:
+
+```bash
+cp .env.example .env
+php artisan key:generate
+
+# Point DB_* at your MySQL database, then:
+php artisan migrate
+php artisan db:seed
+
+npm install
+npm run build      # or `npm run dev` while working on the front end
+
+php artisan serve
+```
+
+The admin panel is at `/admin`, Horizon's dashboard at `/horizon`.
+
+### Running the queue locally
+
+Horizon's worker does not run on Windows. Use the plain worker instead — it
+reads the same Redis queue, it just does not give you the dashboard's live
+metrics:
+
+```bash
+php artisan queue:work redis --queue=high,default,low
+php artisan queue:work redis --queue=media     # image conversions
+```
+
+On Linux/macOS, one command replaces both:
+
+```bash
+php artisan horizon
+```
+
+---
+
+## Infrastructure
+
+### Redis — one logical database per subsystem
+
+Cache, session and queue each get their own Redis database index, so that
+flushing one never takes the others with it. `cache:clear` must not log every
+user out, and must not drop queued jobs on the floor.
+
+| DB  | Subsystem | Configured by                                                     |
+| --- | --------- | ----------------------------------------------------------------- |
+| 0   | cache     | `CACHE_STORE=redis`, `REDIS_CACHE_CONNECTION=cache`                |
+| 1   | session   | `SESSION_DRIVER=redis`, `SESSION_CONNECTION=session`               |
+| 2   | queue     | `QUEUE_CONNECTION=redis`, `REDIS_QUEUE_CONNECTION=queue`, Horizon  |
+| 3   | default   | Ad-hoc `Redis::get()` / `Redis::set()` from application code       |
+
+The connections themselves are defined in `config/database.php`.
+
+**Client:** `REDIS_CLIENT=predis` by default. predis is pure PHP and needs no
+extension, which is what makes this work on a Windows/Laragon box. On the
+servers, install `ext-redis` and flip that one value to `phpredis` — it is
+meaningfully faster, and nothing else in the app changes.
+
+### Queues
+
+| Queue     | Carries                                               | Horizon supervisor   |
+| --------- | ----------------------------------------------------- | -------------------- |
+| `high`    | Anything a user is waiting on                         | `supervisor-default` |
+| `default` | Points, notifications, badge awards                   | `supervisor-default` |
+| `low`     | Housekeeping, backfills                               | `supervisor-default` |
+| `media`   | Media Library image conversions (`MEDIA_QUEUE=media`) | `supervisor-media`   |
+
+`media` runs on its own supervisor with a longer timeout and more memory,
+because a backlog of slow resizes must never stall the queues above it.
+
+### Octane and Horizon on Windows
+
+Neither runs on a Windows host, and no amount of configuration changes that:
+
+- **Octane** needs `swoole` (Linux-only), or FrankenPHP — whose Octane
+  installer explicitly refuses to download a Windows binary — or RoadRunner,
+  which needs `ext-sockets` and whose CLI package does not support
+  `symfony/console` v8.
+- **Horizon's worker** needs `ext-pcntl` and `ext-posix`, which do not exist on
+  Windows. The `/horizon` **dashboard** renders fine anywhere.
+
+So local development on Windows uses `php artisan serve` and
+`php artisan queue:work`. Octane (`OCTANE_SERVER=frankenphp`) and the Horizon
+worker are configured here and run in Docker / on the Linux servers — the
+Docker Compose setup arrives in Phase 12.
+
+To run the real stack locally on Windows, use WSL 2 or Docker Desktop.
+
+### Authentication guards
+
+Two session guards over one `users` table (`config/auth.php`):
+
+| Guard   | Front door     | Used by                                  |
+| ------- | -------------- | ---------------------------------------- |
+| `web`   | `/login`       | The public site (Fortify)                |
+| `admin` | `/admin/login` | The admin panel (`AdminAuthController`)  |
+
+Same table on purpose: a judge or an admin is also an ordinary member who
+uploads photos and appears on the leaderboard, which a separate `admins` table
+would make impossible. What the second guard buys is **session isolation** —
+signing in on the public site does not sign you into `/admin`, and vice versa.
+
+`SetAdminGuard` makes `admin` the default guard for the duration of an admin
+request, so `auth`, `guest` and `auth.session` all resolve against it without
+naming it. Two things make that work and are easy to break:
+
+- It is registered in the middleware **priority list** in `bootstrap/app.php`,
+  ahead of `AuthenticatesRequests`. Group order alone is not enough — Laravel
+  sorts the pipeline, and `auth` would otherwise run first and resolve the
+  public session.
+- It **restores** the previous default guard on the way out. `Auth::shouldUse()`
+  works by rewriting `config('auth.defaults.guard')`, which outlives the
+  request wherever the application instance is reused: Octane workers, and the
+  test suite.
+
+Admin feature tests extend `Tests\AdminTestCase`, which points `actingAs()` and
+the authentication assertions at the admin guard.
+
+**Permissions are a separate axis.** Every Role and Permission row is stored
+under `config('admin-kit.permission_guard')` (`web`), pinned by `User::guardName()`,
+because spatie/laravel-permission derives a model's guard from the *config
+default* — which `SetAdminGuard` rewrites. Which door someone signed in
+through has no bearing on what they may do.
+
+### Roles
+
+| Role          | For                                                       |
+| ------------- | --------------------------------------------------------- |
+| `super-admin` | Protected. Passes every permission check via `Gate::before` |
+| `admin`       | Runs the platform                                          |
+| `editor`      | CMS pages and media, read-only on users                    |
+| `judge`       | Scores exhibition submissions (Phase 6)                    |
+| `user`        | Every registered member. Grants nothing                    |
+
+Names are lower-case slugs so one identifier survives a URL, a JSON payload and
+the Flutter client unchanged; `role_label()` renders them for humans.
+
+Every registration assigns `user`. `User::admins()` — who receives internal
+alerts — therefore means "has a role other than `user`", not "has any role".
+
+`php artisan db:seed` provisions the roles and one super admin from
+`SUPER_ADMIN_*` in `.env`. Re-running it neither duplicates the account nor
+resets a password someone has changed.
+
+### Registration and e-mail verification
+
+Verification is mandatory: `User` implements `MustVerifyEmail`, which is what
+makes the `verified` middleware bite. Without that interface the middleware is a
+silent no-op — the verification mail goes out and nobody ever has to click it.
+
+Fortify throttles login, two-factor and passkeys but ships **no limiter for the
+registration endpoint**, which is what a script would reach for first. A
+`register` limiter (5/minute, keyed on IP — an attacker picks a fresh e-mail
+every request) is attached to Fortify's own route from `FortifyServiceProvider`
+after boot, rather than by re-declaring the route and owning its controller
+wiring.
+
+### Two-factor authentication
+
+On by default for the admin panel (`ADMIN_TWO_FACTOR`), backed by Fortify's TOTP
+secret and recovery codes — the same ones a member enrols on the public site,
+not a second parallel scheme.
+
+Enrolment is per admin, from `/admin/profile`, and is two steps: generating a
+secret shows the QR code, and only a working code from the authenticator app
+switches the factor on. Without that split an admin could scan a broken QR code,
+save, and lock themselves out on their next sign-in.
+
+At sign-in, the password step logs the user straight back out and parks their id
+in the session; nothing is authenticated until a valid code arrives. The
+challenge is throttled on **account + IP**, not on the session id, which an
+attacker resets for free by dropping a cookie.
+
+### Horizon access control
+
+`/horizon` is gated on the `horizon.view` permission, not on a hard-coded
+e-mail allow-list — see `App\Providers\HorizonServiceProvider`. The dashboard
+exposes every queued job's payload, so treat that permission as sensitive.
+The protected role (`config('admin-kit.roles.protected_role')`, "Super Admin"
+by default) passes it for free through the `Gate::before()` hook in
+`AppServiceProvider`.
+
+---
+
+## Folder conventions
+
+```
+app/
+├── Admin/            Reserved: admin-module classes that are not controllers,
+│                     requests or resources (those keep their PSR-4 homes under
+│                     Http/Controllers/Admin, Http/Requests/Admin, …). Use it
+│                     for admin-only actions, exporters and view models.
+├── DTOs/             Immutable data carriers passed between layers. A DTO has
+│                     no behaviour beyond construction and simple accessors —
+│                     if it queries or writes, it belongs in a Service.
+├── Repositories/     Query objects. Everything that knows how a model is
+│                     *fetched* — complex filters, aggregate reads, the
+│                     leaderboard's ranking queries — lives here, so Services
+│                     stay readable and query changes have one home.
+├── Services/         Business rules. One public entry point per use case
+│                     (PointCalculationService::creditUpload(), …). Services
+│                     are the only layer controllers, commands, jobs and the
+│                     API may call into, which is what keeps the Blade admin,
+│                     the Inertia site and the Flutter API from each growing
+│                     their own copy of the rules.
+├── Support/Admin/    The admin kit's runtime: theme, menus, settings.
+└── …
+```
+
+The admin panel is self-contained by design — `routes/admin.php`,
+`config/admin-kit.php`, `resources/views/admin` and the `Admin` sub-namespaces
+— so it can be lifted into its own Composer package later without touching the
+rest of the application.
+
+### Admin theme
+
+The theme is registered as the `admin::` Blade namespace in
+`AppServiceProvider::bootAdminKit()`:
+
+```php
+View::addNamespace('admin', resource_path('views/admin'));
+```
+
+Every admin view extends `admin::layouts.app`. Colours, sidebar width, radii
+and fonts are **tokens** in `config/admin-kit.php` (`theme.tokens`), emitted as
+`--nk-*` CSS custom properties — re-brand the panel by editing that array, with
+no stylesheet edits and no rebuild.
+
+---
+
+## Quality gates
+
+```bash
+composer lint          # Pint, writes fixes
+composer lint:check    # Pint, fails on violations (what CI runs)
+composer analyse       # Larastan, level 7
+composer test          # lint:check + analyse + the full test suite
+
+npm run lint:check     # ESLint
+npm run format:check   # Prettier
+npm run types:check    # vue-tsc
+```
+
+`.github/workflows/ci.yml` runs all of the above on every push to `main` /
+`develop` and on every pull request, in two parallel jobs (`lint`, `test`).
+
+Tests use Pest/PHPUnit against sqlite `:memory:` with array cache/session and a
+sync queue — pinned in `phpunit.xml`, so no MySQL or Redis server is needed to
+run them.
+
+---
+
+## Build order
+
+The platform is built in phases; see
+`Claude-Code-Prompt-Series-PhotoChallenge.md`.
+
+| Phase | Scope                                 | Status |
+| ----- | ------------------------------------- | ------ |
+| 0     | Foundation & standards                | ✅     |
+| 1     | Auth & user system                    | ✅     |
+| 2     | Admin panel core                      |        |
+| 3     | Daily photo upload & points engine    |        |
+| 4     | Leaderboard                           |        |
+| 5     | Exhibition / event system             |        |
+| 6     | Judging panel                         |        |
+| 7     | Exhibition gallery & archive          |        |
+| 8     | Community features                    |        |
+| 9     | Notifications                         |        |
+| 10    | Monetization & ads manager            |        |
+| 11    | Search & query performance            |        |
+| 12    | Scalability & infrastructure (Docker) |        |
+| 13    | Security hardening                    |        |
+| 14    | API layer for the Flutter app         |        |
+| 15    | Flutter mobile app                    |        |
+| 16    | Testing & QA                          |        |
+| 17    | Deployment & launch                   |        |

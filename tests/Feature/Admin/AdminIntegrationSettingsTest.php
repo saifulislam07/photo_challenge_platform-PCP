@@ -8,9 +8,9 @@ use App\Support\Admin\IntegrationSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Spatie\Permission\Models\Permission;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
-class AdminIntegrationSettingsTest extends TestCase
+class AdminIntegrationSettingsTest extends AdminTestCase
 {
     use RefreshDatabase;
 
@@ -28,7 +28,7 @@ class AdminIntegrationSettingsTest extends TestCase
         // file keeps exercising the actual feature rather than a 403.
         Permission::findOrCreate(
             'settings.integrations.manage',
-            config('admin-kit.guard'),
+            config('admin-kit.permission_guard'),
         );
 
         $user = User::factory()->create(['email' => 'admin@example.com']);

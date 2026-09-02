@@ -7,9 +7,9 @@ use Database\Seeders\Admin\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
-class RolePermissionSeederTest extends TestCase
+class RolePermissionSeederTest extends AdminTestCase
 {
     use RefreshDatabase;
 
@@ -25,7 +25,7 @@ class RolePermissionSeederTest extends TestCase
         $this->assertSame(
             [
                 'activity-log.view', 'backups.manage', 'contact-messages.delete', 'contact-messages.manage', 'contact-messages.view',
-                'dashboard.view', 'media.manage', 'menus.manage', 'pages.create', 'pages.delete', 'pages.update',
+                'dashboard.view', 'horizon.view', 'media.manage', 'menus.manage', 'pages.create', 'pages.delete', 'pages.update',
                 'pages.view', 'permissions.manage', 'roles.manage', 'settings.integrations.manage', 'settings.manage',
                 'users.create', 'users.delete', 'users.update', 'users.view',
             ],
@@ -33,14 +33,26 @@ class RolePermissionSeederTest extends TestCase
         );
     }
 
-    public function test_it_creates_the_three_starter_roles()
+    public function test_it_creates_the_platform_roles()
     {
         $this->runRoleSeeder();
 
+        // Slugs, not display strings: one identifier that survives a URL, a
+        // JSON payload and the Flutter client unchanged. Views render them
+        // through role_label().
         $this->assertSame(
-            ['Admin', 'Editor', 'Super Admin'],
+            ['admin', 'editor', 'judge', 'super-admin', 'user'],
             Role::query()->orderBy('name')->pluck('name')->all(),
         );
+    }
+
+    public function test_the_member_role_carries_no_permissions()
+    {
+        $this->runRoleSeeder();
+
+        $member = Role::query()->where('name', config('admin-kit.roles.member_role'))->firstOrFail();
+
+        $this->assertCount(0, $member->permissions);
     }
 
     public function test_the_protected_role_has_every_permission()
@@ -59,15 +71,15 @@ class RolePermissionSeederTest extends TestCase
     {
         $this->runRoleSeeder();
 
-        $admin = Role::query()->where('name', 'Admin')->firstOrFail();
-        $editor = Role::query()->where('name', 'Editor')->firstOrFail();
+        $admin = Role::query()->where('name', 'admin')->firstOrFail();
+        $editor = Role::query()->where('name', 'editor')->firstOrFail();
 
         $this->assertEqualsCanonicalizing(
             [
                 'dashboard.view', 'users.view', 'users.create', 'users.update', 'users.delete',
                 'settings.integrations.manage', 'settings.manage', 'pages.view', 'pages.create', 'pages.update',
                 'pages.delete', 'media.manage', 'contact-messages.view', 'contact-messages.manage', 'contact-messages.delete',
-                'activity-log.view', 'backups.manage',
+                'activity-log.view', 'backups.manage', 'horizon.view',
             ],
             $admin->permissions->pluck('name')->all(),
         );
@@ -86,19 +98,20 @@ class RolePermissionSeederTest extends TestCase
         $this->assertFalse($editor->hasPermissionTo('contact-messages.delete'));
         $this->assertFalse($editor->hasPermissionTo('activity-log.view'));
         $this->assertFalse($editor->hasPermissionTo('backups.manage'));
+        $this->assertFalse($editor->hasPermissionTo('horizon.view'));
     }
 
     public function test_it_seeds_the_menus_table_matching_the_config_driven_menu()
     {
         $this->runRoleSeeder();
 
-        $this->assertSame(13, Menu::query()->count());
+        $this->assertSame(14, Menu::query()->count());
 
         $settings = Menu::query()->where('label', 'Settings')->firstOrFail();
         $this->assertNull($settings->parent_id);
 
         $children = Menu::query()->where('parent_id', $settings->id)->orderBy('order')->pluck('label')->all();
-        $this->assertSame(['General', 'Integrations', 'Menus', 'Roles', 'Permissions', 'Activity Log'], $children);
+        $this->assertSame(['General', 'Integrations', 'Menus', 'Roles', 'Permissions', 'Activity Log', 'Queue Monitor'], $children);
     }
 
     public function test_re_seeding_does_not_duplicate_permissions_roles_or_menus()
@@ -106,8 +119,8 @@ class RolePermissionSeederTest extends TestCase
         $this->runRoleSeeder();
         $this->runRoleSeeder();
 
-        $this->assertSame(20, Permission::query()->count());
-        $this->assertSame(3, Role::query()->count());
-        $this->assertSame(13, Menu::query()->count());
+        $this->assertSame(21, Permission::query()->count());
+        $this->assertSame(5, Role::query()->count());
+        $this->assertSame(14, Menu::query()->count());
     }
 }

@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Permission;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
 /**
  * The centralized Settings system (Phase 13) and its System tab (Phase 15):
@@ -20,7 +20,7 @@ use Tests\TestCase;
  * applyRuntimeTimezone(). Maintenance-mode *enforcement* (the middleware
  * that actually blocks the public site) is covered by MaintenanceModeTest.
  */
-class AdminSettingsTest extends TestCase
+class AdminSettingsTest extends AdminTestCase
 {
     use RefreshDatabase;
 
@@ -33,7 +33,7 @@ class AdminSettingsTest extends TestCase
     {
         parent::setUp();
 
-        Permission::findOrCreate('settings.manage', config('admin-kit.guard'));
+        Permission::findOrCreate('settings.manage', config('admin-kit.permission_guard'));
         Storage::fake((string) config('media-library.disk_name'));
 
         $user = User::factory()->create();

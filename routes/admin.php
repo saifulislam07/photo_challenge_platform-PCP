@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\Auth\AdminAuthController;
 use App\Http\Controllers\Admin\Auth\ForgotPasswordController;
 use App\Http\Controllers\Admin\Auth\ResetPasswordController;
+use App\Http\Controllers\Admin\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\Settings\IntegrationSettingsController;
 use App\Http\Controllers\Admin\Settings\SettingsController;
+use App\Http\Controllers\Admin\TwoFactorController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -51,6 +53,19 @@ Route::prefix((string) config('admin-kit.route.prefix'))
             });
         });
 
+        // The second factor. Deliberately outside the `guest` group above: the
+        // password step logs the half-authenticated user straight back out, so
+        // these routes are reached by someone who is technically a guest but is
+        // mid-sign-in. The controller checks the parked session id instead, and
+        // sends anyone without one back to the login screen.
+        Route::prefix('two-factor')->name('two-factor.')->group(function (): void {
+            Route::get('challenge', [TwoFactorChallengeController::class, 'show'])->name('challenge');
+            Route::post('challenge', [TwoFactorChallengeController::class, 'store'])
+                ->middleware('throttle:admin-login')
+                ->name('challenge.attempt');
+            Route::post('abandon', [TwoFactorChallengeController::class, 'destroy'])->name('abandon');
+        });
+
         Route::middleware((array) config('admin-kit.route.auth_middleware'))
             ->group(function (): void {
                 Route::post('logout', [AdminAuthController::class, 'logout'])->name('logout');
@@ -65,6 +80,15 @@ Route::prefix((string) config('admin-kit.route.prefix'))
                     Route::put('/', [ProfileController::class, 'update'])->name('update');
                     Route::post('logout-other-devices', [ProfileController::class, 'logoutOtherDevices'])->name('logout-other-devices');
                     Route::put('password', [PasswordController::class, 'update'])->name('password.update');
+
+                    // Two-factor enrolment. Every action re-checks the current
+                    // password inside the controller -- see its docblock.
+                    Route::prefix('two-factor')->name('two-factor.')->group(function (): void {
+                        Route::post('/', [TwoFactorController::class, 'store'])->name('store');
+                        Route::post('confirm', [TwoFactorController::class, 'confirm'])->name('confirm');
+                        Route::post('recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->name('recovery-codes');
+                        Route::delete('/', [TwoFactorController::class, 'destroy'])->name('destroy');
+                    });
                 });
 
                 // Self-service, same shape as Profile above -- every admin

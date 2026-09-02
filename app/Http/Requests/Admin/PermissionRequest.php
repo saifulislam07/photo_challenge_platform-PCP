@@ -24,7 +24,7 @@ class PermissionRequest extends FormRequest
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('permissions', 'name')->where('guard_name', config('admin-kit.guard')),
+                Rule::unique('permissions', 'name')->where('guard_name', config('admin-kit.permission_guard')),
             ],
         ];
     }

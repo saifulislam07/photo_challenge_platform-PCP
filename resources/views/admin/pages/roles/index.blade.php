@@ -20,7 +20,7 @@
                     ? ' <span class="nk-badge nk-badge--primary">'.e(__('Protected')).'</span>'
                     : '';
 
-                return e($role->name).$badge;
+                return e(role_label($role->name)).$badge;
             },
         ],
         ['key' => 'permissions_count', 'label' => __('Permissions')],

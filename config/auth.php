@@ -42,6 +42,26 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        /*
+         * The admin panel's own session guard. Same provider -- and so the
+         * same users table -- as 'web' on purpose: a judge or an admin is
+         * also an ordinary member who uploads photos and appears on the
+         * leaderboard, which a separate admins table would make impossible.
+         *
+         * What the second guard buys is session isolation: signing in on the
+         * public site does not silently sign you into /admin, and signing out
+         * of one does not sign you out of the other. SetAdminGuard makes this
+         * the default guard for the duration of an admin request.
+         *
+         * Note that 'web' must stay listed first: spatie/laravel-permission
+         * derives a model's default guard_name from the first guard whose
+         * provider points at it, and every permission row is seeded on 'web'.
+         */
+        'admin' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
     ],
 
     /*

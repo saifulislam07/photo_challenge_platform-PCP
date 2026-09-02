@@ -35,11 +35,22 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                // avatar_url is merged in here rather than appended on the
+                // model: an $appends entry would fire a media lookup every
+                // time a User is serialised anywhere -- notifications, API
+                // resources, activity-log payloads -- for a value only the
+                // front end reads. This resolves it once, for the one user
+                // actually being shared.
+                'user' => $user === null ? null : [
+                    ...$user->toArray(),
+                    'avatar_url' => $user->avatarUrl(),
+                ],
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

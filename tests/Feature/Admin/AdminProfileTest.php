@@ -6,9 +6,9 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Activitylog\Models\Activity;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
-class AdminProfileTest extends TestCase
+class AdminProfileTest extends AdminTestCase
 {
     use RefreshDatabase;
 

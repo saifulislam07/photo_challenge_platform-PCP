@@ -7,7 +7,7 @@ use App\Models\Admin\Page;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
 /**
  * The Pages (CMS) module: listing (DataTable), full CRUD, slug
@@ -15,7 +15,7 @@ use Tests\TestCase;
  * (Phase 11). Every route is permission-gated (pages.view/create/
  * update/delete), same shape as Users (Phase 8).
  */
-class AdminPagesTest extends TestCase
+class AdminPagesTest extends AdminTestCase
 {
     use RefreshDatabase;
 
@@ -24,7 +24,7 @@ class AdminPagesTest extends TestCase
         parent::setUp();
 
         foreach (['pages.view', 'pages.create', 'pages.update', 'pages.delete'] as $name) {
-            Permission::findOrCreate($name, config('admin-kit.guard'));
+            Permission::findOrCreate($name, config('admin-kit.permission_guard'));
         }
     }
 

@@ -64,7 +64,9 @@ class MaintenanceModeTest extends TestCase
 
     public function test_an_authenticated_admin_can_still_reach_the_dashboard_during_maintenance()
     {
-        $this->actingAs(User::factory()->create());
+        // The panel has its own session guard (config('admin-kit.guard')),
+        // so signing in on the default 'web' guard would not reach it.
+        $this->actingAs(User::factory()->create(), (string) config('admin-kit.guard'));
         $this->enableMaintenance();
 
         $this->get(route('admin.dashboard'))->assertOk();

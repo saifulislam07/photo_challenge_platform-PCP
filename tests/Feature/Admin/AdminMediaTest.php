@@ -9,7 +9,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Models\Permission;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
 /**
  * The Media Library (Phase 12): upload, grid listing, folders, and the
@@ -18,7 +18,7 @@ use Tests\TestCase;
  * JSON feed is deliberately not, since it's used from inside contexts that
  * are already gated on their own terms (see routes/admin.php).
  */
-class AdminMediaTest extends TestCase
+class AdminMediaTest extends AdminTestCase
 {
     use RefreshDatabase;
 
@@ -27,7 +27,7 @@ class AdminMediaTest extends TestCase
         parent::setUp();
 
         Storage::fake((string) config('media-library.disk_name'));
-        Permission::findOrCreate('media.manage', config('admin-kit.guard'));
+        Permission::findOrCreate('media.manage', config('admin-kit.permission_guard'));
     }
 
     private function actingAsManager(): User

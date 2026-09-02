@@ -9,6 +9,7 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
 
@@ -71,6 +72,42 @@ const user = computed(() => page.props.auth.user);
                     placeholder="Email address"
                 />
                 <InputError class="mt-2" :message="errors.email" />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="bio">Bio</Label>
+                <Textarea
+                    id="bio"
+                    class="mt-1 block w-full"
+                    name="bio"
+                    :default-value="user.bio ?? ''"
+                    maxlength="1000"
+                    placeholder="Tell the community about your photography"
+                />
+                <InputError class="mt-2" :message="errors.bio" />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="avatar">Profile photo</Label>
+                <div class="flex items-center gap-4">
+                    <img
+                        v-if="user.avatar_url"
+                        :src="user.avatar_url"
+                        alt=""
+                        class="size-16 rounded-full object-cover"
+                    />
+                    <Input
+                        id="avatar"
+                        type="file"
+                        class="mt-1 block w-full"
+                        name="avatar"
+                        accept="image/jpeg,image/png,image/webp"
+                    />
+                </div>
+                <p class="text-sm text-muted-foreground">
+                    JPEG, PNG or WebP, up to 4 MB.
+                </p>
+                <InputError class="mt-2" :message="errors.avatar" />
             </div>
 
             <div v-if="page.props.mustVerifyEmail && !user.email_verified_at">

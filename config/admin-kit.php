@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use App\Http\Middleware\Admin\SetAdminGuard;
 use App\Support\Admin\Widgets\StatCardsWidget;
 use App\Support\Admin\Widgets\UsersGrowthChartWidget;
 
@@ -60,8 +61,12 @@ return [
         'prefix' => env('ADMIN_ROUTE_PREFIX', 'admin'),
         'name_prefix' => 'admin.',
 
-        // Applied to every admin route, guests included.
-        'middleware' => ['web'],
+        // Applied to every admin route, guests included. SetAdminGuard has to
+        // sit here rather than alongside 'auth' below, because the guest
+        // screens (login, password reset) need the admin guard resolved too --
+        // otherwise `guest` would check the public session and bounce an
+        // admin who happens to be signed in on the front end.
+        'middleware' => ['web', SetAdminGuard::class],
 
         // Applied on top of the above once authentication is required.
         // auth.session (scoped to the admin group only, not the whole "web"
@@ -78,14 +83,27 @@ return [
 
     /*
     |----------------------------------------------------------------------
-    | Authentication guard
+    | Authentication guards
     |----------------------------------------------------------------------
     |
-    | Shared with spatie/laravel-permission (Phase 7). Keep both in sync.
+    | Two different things, deliberately kept apart:
+    |
+    | 'guard' is the *session* guard the panel authenticates against, applied
+    | by SetAdminGuard. Pointing it at 'admin' rather than 'web' is what keeps
+    | an admin session separate from the same person's public-site session.
+    |
+    | 'permission_guard' is the guard_name every Role and Permission row is
+    | stored under, and the one $user->can() resolves against. It stays on
+    | 'web' because spatie/laravel-permission derives that name from the User
+    | model, not from whoever is currently signed in -- so a permission seeded
+    | as 'admin' would simply never match. Splitting the two lets the session
+    | guard move without rewriting the permissions table.
     |
     */
 
-    'guard' => env('ADMIN_GUARD', 'web'),
+    'guard' => env('ADMIN_GUARD', 'admin'),
+
+    'permission_guard' => env('ADMIN_PERMISSION_GUARD', 'web'),
 
     /*
     |----------------------------------------------------------------------
@@ -100,7 +118,34 @@ return [
     */
 
     'roles' => [
-        'protected_role' => env('ADMIN_PROTECTED_ROLE', 'Super Admin'),
+        'protected_role' => env('ADMIN_PROTECTED_ROLE', 'super-admin'),
+
+        // The role every registered member carries. It grants nothing; it is
+        // here so the rest of the app can tell "an ordinary participant" apart
+        // from "someone with a job in the admin panel" -- see
+        // User::scopeAdmins(), which is what decides who receives admin alerts.
+        'member_role' => env('ADMIN_MEMBER_ROLE', 'user'),
+    ],
+
+    /*
+    |----------------------------------------------------------------------
+    | Seeded super admin
+    |----------------------------------------------------------------------
+    |
+    | The account SuperAdminSeeder provisions so a fresh install has a way in.
+    | Read through config rather than env() directly, because seeders run from
+    | the console where `config:cache` has already flattened env() to null.
+    |
+    | Change SUPER_ADMIN_PASSWORD before seeding anything that is not a local
+    | database -- the default exists so `php artisan db:seed` works out of the
+    | box, not because it is safe.
+    |
+    */
+
+    'super_admin' => [
+        'name' => env('SUPER_ADMIN_NAME', 'Super Admin'),
+        'email' => env('SUPER_ADMIN_EMAIL', 'admin@example.com'),
+        'password' => env('SUPER_ADMIN_PASSWORD', 'password'),
     ],
 
     /*
@@ -126,9 +171,16 @@ return [
             'decay_minutes' => (int) env('ADMIN_LOGIN_DECAY_MINUTES', 1),
         ],
 
-        // Two-factor challenge. The hook exists in AdminAuthController; wiring
-        // it to laravel/fortify is a later phase, so this stays false for now.
-        'two_factor' => env('ADMIN_TWO_FACTOR', false),
+        // Two-factor challenge on admin sign-in (Phase 1), backed by Fortify's
+        // TOTP secret and recovery codes -- the same ones a member enrols on
+        // the public site, not a second parallel scheme.
+        //
+        // Enrolment stays per admin (see TwoFactorController): switching this
+        // on makes the challenge apply to accounts that have confirmed an
+        // authenticator, and leaves the rest able to sign in and go set one up.
+        // Turning it off skips the challenge entirely without discarding
+        // anybody's enrolment.
+        'two_factor' => env('ADMIN_TWO_FACTOR', true),
 
         // Write login/logout/failure lines to the log. Phase 18 redirects this
         // at spatie/laravel-activitylog instead.
@@ -288,6 +340,15 @@ return [
                         'label' => 'Activity Log',
                         'route' => 'admin.activity-log.index',
                         'permission' => 'activity-log.view',
+                    ],
+                    [
+                        // Laravel Horizon's own dashboard -- outside the admin
+                        // route group, so this is a plain URL rather than an
+                        // admin.* route name. Gated by the same permission the
+                        // viewHorizon gate checks (HorizonServiceProvider).
+                        'label' => 'Queue Monitor',
+                        'url' => '/'.ltrim((string) config('horizon.path', 'horizon'), '/'),
+                        'permission' => 'horizon.view',
                     ],
                 ],
             ],

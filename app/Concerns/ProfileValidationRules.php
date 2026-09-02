@@ -22,6 +22,30 @@ trait ProfileValidationRules
     }
 
     /**
+     * Free-text "about me" on the public photographer profile.
+     *
+     * @return array<int, ValidationRule|array<mixed>|string>
+     */
+    protected function bioRules(): array
+    {
+        return ['nullable', 'string', 'max:1000'];
+    }
+
+    /**
+     * A member's own profile photo.
+     *
+     * mimetypes:, not mimes:, so the check reads the file's actual content
+     * rather than trusting whatever extension the client typed -- a .jpg that
+     * is really something else fails here rather than later.
+     *
+     * @return array<int, ValidationRule|array<mixed>|string>
+     */
+    protected function avatarRules(): array
+    {
+        return ['nullable', 'image', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'];
+    }
+
+    /**
      * Get the validation rules used to validate user names.
      *
      * @return array<int, ValidationRule|array<mixed>|string>

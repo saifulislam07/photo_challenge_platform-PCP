@@ -11,9 +11,9 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
-class AdminPasswordResetTest extends TestCase
+class AdminPasswordResetTest extends AdminTestCase
 {
     use RefreshDatabase;
 

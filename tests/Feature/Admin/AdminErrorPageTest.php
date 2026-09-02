@@ -9,9 +9,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Route;
 use RuntimeException;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
-class AdminErrorPageTest extends TestCase
+class AdminErrorPageTest extends AdminTestCase
 {
     use RefreshDatabase;
 

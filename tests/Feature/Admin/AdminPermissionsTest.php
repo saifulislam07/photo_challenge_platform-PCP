@@ -6,9 +6,9 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
-class AdminPermissionsTest extends TestCase
+class AdminPermissionsTest extends AdminTestCase
 {
     use RefreshDatabase;
 
@@ -16,7 +16,7 @@ class AdminPermissionsTest extends TestCase
     {
         parent::setUp();
 
-        Permission::findOrCreate('permissions.manage', config('admin-kit.guard'));
+        Permission::findOrCreate('permissions.manage', config('admin-kit.permission_guard'));
     }
 
     private function actingAsManager(): User
@@ -43,8 +43,8 @@ class AdminPermissionsTest extends TestCase
     public function test_the_index_page_lists_permissions_with_a_role_count()
     {
         $this->actingAsManager();
-        $permission = Permission::findOrCreate('reports.export', config('admin-kit.guard'));
-        Role::findOrCreate('Reporter', config('admin-kit.guard'))->givePermissionTo($permission);
+        $permission = Permission::findOrCreate('reports.export', config('admin-kit.permission_guard'));
+        Role::findOrCreate('Reporter', config('admin-kit.permission_guard'))->givePermissionTo($permission);
 
         $this->get(route('admin.permissions.index'))
             ->assertOk()
@@ -60,14 +60,14 @@ class AdminPermissionsTest extends TestCase
 
         $this->assertDatabaseHas('permissions', [
             'name' => 'reports.export',
-            'guard_name' => config('admin-kit.guard'),
+            'guard_name' => config('admin-kit.permission_guard'),
         ]);
     }
 
     public function test_a_permission_name_must_be_unique()
     {
         $this->actingAsManager();
-        Permission::findOrCreate('reports.export', config('admin-kit.guard'));
+        Permission::findOrCreate('reports.export', config('admin-kit.permission_guard'));
 
         $this->post(route('admin.permissions.store'), ['name' => 'reports.export'])
             ->assertSessionHasErrors('name');
@@ -84,7 +84,7 @@ class AdminPermissionsTest extends TestCase
     public function test_a_permission_can_be_deleted()
     {
         $this->actingAsManager();
-        $permission = Permission::findOrCreate('reports.export', config('admin-kit.guard'));
+        $permission = Permission::findOrCreate('reports.export', config('admin-kit.permission_guard'));
 
         $this->delete(route('admin.permissions.destroy', $permission))
             ->assertRedirect(route('admin.permissions.index'));
@@ -95,8 +95,8 @@ class AdminPermissionsTest extends TestCase
     public function test_bulk_delete_removes_selected_permissions()
     {
         $this->actingAsManager();
-        $a = Permission::findOrCreate('reports.export', config('admin-kit.guard'));
-        $b = Permission::findOrCreate('reports.view', config('admin-kit.guard'));
+        $a = Permission::findOrCreate('reports.export', config('admin-kit.permission_guard'));
+        $b = Permission::findOrCreate('reports.view', config('admin-kit.permission_guard'));
 
         $this->post(route('admin.permissions.bulk-destroy'), [
             'ids' => [$a->id, $b->id],
@@ -113,12 +113,12 @@ class AdminPermissionsTest extends TestCase
         // deleting a permission a non-protected role relies on is allowed,
         // and the protected role stays fully functional regardless.
         $this->actingAsManager();
-        $permission = Permission::findOrCreate('reports.export', config('admin-kit.guard'));
-        Role::findOrCreate('Reporter', config('admin-kit.guard'))->givePermissionTo($permission);
+        $permission = Permission::findOrCreate('reports.export', config('admin-kit.permission_guard'));
+        Role::findOrCreate('Reporter', config('admin-kit.permission_guard'))->givePermissionTo($permission);
 
         $this->delete(route('admin.permissions.destroy', $permission));
 
-        Role::findOrCreate(config('admin-kit.roles.protected_role'), config('admin-kit.guard'));
+        Role::findOrCreate(config('admin-kit.roles.protected_role'), config('admin-kit.permission_guard'));
         $superAdmin = User::factory()->create();
         $superAdmin->assignRole(config('admin-kit.roles.protected_role'));
         $this->actingAs($superAdmin);

@@ -6,7 +6,7 @@ use App\Http\Controllers\Admin\Concerns\HasDataTable;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
 /**
  * Exercises the HasDataTable trait directly (search, sort allow-list,
@@ -14,7 +14,7 @@ use Tests\TestCase;
  * concrete listing page. AdminUsersTest covers the real Users page built on
  * top of it.
  */
-class HasDataTableTest extends TestCase
+class HasDataTableTest extends AdminTestCase
 {
     use RefreshDatabase;
 

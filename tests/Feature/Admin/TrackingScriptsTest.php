@@ -4,7 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Support\Admin\IntegrationSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
 /**
  * <x-admin::tracking-scripts /> -- rendered directly here, and once more
@@ -12,7 +12,7 @@ use Tests\TestCase;
  * resources/views/app.blade.php, not just a component that exists in
  * isolation.
  */
-class TrackingScriptsTest extends TestCase
+class TrackingScriptsTest extends AdminTestCase
 {
     use RefreshDatabase;
 

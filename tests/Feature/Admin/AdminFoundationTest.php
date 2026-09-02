@@ -7,9 +7,9 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
-class AdminFoundationTest extends TestCase
+class AdminFoundationTest extends AdminTestCase
 {
     use RefreshDatabase;
 

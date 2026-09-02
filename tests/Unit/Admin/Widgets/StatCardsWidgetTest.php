@@ -25,7 +25,7 @@ class StatCardsWidgetTest extends TestCase
     public function test_it_renders_real_counts()
     {
         User::factory()->count(3)->create();
-        Role::create(['name' => 'Editor', 'guard_name' => config('admin-kit.guard')]);
+        Role::create(['name' => 'editor', 'guard_name' => config('admin-kit.permission_guard')]);
         Permission::create(['name' => 'users.view', 'guard_name' => config('admin-kit.guard')]);
         Permission::create(['name' => 'users.create', 'guard_name' => config('admin-kit.guard')]);
 

@@ -47,7 +47,7 @@ class PermissionController extends AdminController
     {
         $permission = Permission::query()->create([
             'name' => $request->validated('name'),
-            'guard_name' => (string) config('admin-kit.guard'),
+            'guard_name' => (string) config('admin-kit.permission_guard'),
         ]);
 
         $this->logPermissionCreated($permission);

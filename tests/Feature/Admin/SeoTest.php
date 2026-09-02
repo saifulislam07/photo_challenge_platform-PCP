@@ -10,14 +10,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
 /**
  * Phase 14: the <x-admin::seo-meta /> component, GenerateSitemap, and the
  * live /robots.txt route. Per-page SEO field CRUD lives in
  * AdminPagesTest; the SEO tab in Settings lives in AdminSettingsTest.
  */
-class SeoTest extends TestCase
+class SeoTest extends AdminTestCase
 {
     use RefreshDatabase;
 

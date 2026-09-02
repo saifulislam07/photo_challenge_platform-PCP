@@ -6,9 +6,9 @@ use App\Models\User;
 use App\Support\Admin\AdminWidget;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
-class AdminDashboardWidgetsTest extends TestCase
+class AdminDashboardWidgetsTest extends AdminTestCase
 {
     use RefreshDatabase;
 

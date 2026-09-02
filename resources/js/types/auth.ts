@@ -2,7 +2,10 @@ export type User = {
     id: number;
     name: string;
     email: string;
+    bio: string | null;
     avatar?: string;
+    /** Resolved thumbnail URL, or null when the member has no photo yet. */
+    avatar_url: string | null;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
     created_at: string;

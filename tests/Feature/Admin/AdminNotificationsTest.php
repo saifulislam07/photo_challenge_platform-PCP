@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
 /**
  * The notification system (Phase 17): recipient resolution (User::admins()),
@@ -20,14 +20,14 @@ use Tests\TestCase;
  * SettingsController::updateSystem()), the self-service NotificationController,
  * and the topbar unread badge.
  */
-class AdminNotificationsTest extends TestCase
+class AdminNotificationsTest extends AdminTestCase
 {
     use RefreshDatabase;
 
-    private function adminUser(string $role = 'Admin'): User
+    private function adminUser(string $role = 'admin'): User
     {
         $user = User::factory()->create();
-        $user->assignRole(Role::findOrCreate($role, config('admin-kit.guard')));
+        $user->assignRole(Role::findOrCreate($role, config('admin-kit.permission_guard')));
 
         return $user;
     }
@@ -87,8 +87,8 @@ class AdminNotificationsTest extends TestCase
     public function test_creating_a_user_notifies_other_admins_but_not_the_actor_or_the_new_user()
     {
         Notification::fake();
-        Permission::findOrCreate('users.view', config('admin-kit.guard'));
-        Permission::findOrCreate('users.create', config('admin-kit.guard'));
+        Permission::findOrCreate('users.view', config('admin-kit.permission_guard'));
+        Permission::findOrCreate('users.create', config('admin-kit.permission_guard'));
 
         $actor = $this->adminUser();
         $actor->givePermissionTo(['users.view', 'users.create']);
@@ -115,7 +115,7 @@ class AdminNotificationsTest extends TestCase
     public function test_turning_on_maintenance_mode_notifies_other_admins_but_not_the_actor()
     {
         Notification::fake();
-        Permission::findOrCreate('settings.manage', config('admin-kit.guard'));
+        Permission::findOrCreate('settings.manage', config('admin-kit.permission_guard'));
 
         $actor = $this->adminUser();
         $actor->givePermissionTo('settings.manage');
@@ -137,7 +137,7 @@ class AdminNotificationsTest extends TestCase
 
     public function test_saving_system_settings_again_while_still_on_does_not_re_notify()
     {
-        Permission::findOrCreate('settings.manage', config('admin-kit.guard'));
+        Permission::findOrCreate('settings.manage', config('admin-kit.permission_guard'));
 
         $actor = $this->adminUser();
         $actor->givePermissionTo('settings.manage');

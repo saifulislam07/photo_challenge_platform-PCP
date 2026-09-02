@@ -7,9 +7,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
-class CheckPermissionMiddlewareTest extends TestCase
+class CheckPermissionMiddlewareTest extends AdminTestCase
 {
     use RefreshDatabase;
 
@@ -28,7 +28,7 @@ class CheckPermissionMiddlewareTest extends TestCase
 
     public function test_a_user_without_the_permission_is_denied()
     {
-        Permission::findOrCreate('widgets.manage', config('admin-kit.guard'));
+        Permission::findOrCreate('widgets.manage', config('admin-kit.permission_guard'));
         $this->actingAs(User::factory()->create());
 
         $this->get($this->protectedRoute())->assertForbidden();
@@ -36,7 +36,7 @@ class CheckPermissionMiddlewareTest extends TestCase
 
     public function test_a_user_with_the_permission_is_allowed()
     {
-        Permission::findOrCreate('widgets.manage', config('admin-kit.guard'));
+        Permission::findOrCreate('widgets.manage', config('admin-kit.permission_guard'));
         $user = User::factory()->create();
         $user->givePermissionTo('widgets.manage');
         $this->actingAs($user);
@@ -46,8 +46,8 @@ class CheckPermissionMiddlewareTest extends TestCase
 
     public function test_a_role_carrying_the_permission_is_allowed()
     {
-        Permission::findOrCreate('widgets.manage', config('admin-kit.guard'));
-        $role = Role::findOrCreate('Widget Manager', config('admin-kit.guard'));
+        Permission::findOrCreate('widgets.manage', config('admin-kit.permission_guard'));
+        $role = Role::findOrCreate('Widget Manager', config('admin-kit.permission_guard'));
         $role->givePermissionTo('widgets.manage');
 
         $user = User::factory()->create();
@@ -61,7 +61,7 @@ class CheckPermissionMiddlewareTest extends TestCase
     {
         // Deliberately never created: proves the bypass doesn't depend on
         // the permission existing, let alone being assigned.
-        $superAdmin = Role::findOrCreate(config('admin-kit.roles.protected_role'), config('admin-kit.guard'));
+        $superAdmin = Role::findOrCreate(config('admin-kit.roles.protected_role'), config('admin-kit.permission_guard'));
 
         $user = User::factory()->create();
         $user->assignRole($superAdmin);
@@ -73,7 +73,7 @@ class CheckPermissionMiddlewareTest extends TestCase
     public function test_the_error_page_is_the_panels_branded_403_not_a_bare_response()
     {
         config()->set('app.debug', false);
-        Permission::findOrCreate('widgets.manage', config('admin-kit.guard'));
+        Permission::findOrCreate('widgets.manage', config('admin-kit.permission_guard'));
         $this->actingAs(User::factory()->create());
 
         $this->get($this->protectedRoute())

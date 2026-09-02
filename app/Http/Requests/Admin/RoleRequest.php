@@ -29,7 +29,7 @@ class RoleRequest extends FormRequest
                 'string',
                 'max:255',
                 Rule::unique('roles', 'name')
-                    ->where('guard_name', config('admin-kit.guard'))
+                    ->where('guard_name', config('admin-kit.permission_guard'))
                     ->ignore($editing?->id),
             ],
             'permissions' => ['sometimes', 'array'],

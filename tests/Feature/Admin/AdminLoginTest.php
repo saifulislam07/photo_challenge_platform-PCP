@@ -9,9 +9,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Spatie\Activitylog\Models\Activity;
-use Tests\TestCase;
+use Tests\AdminTestCase;
 
-class AdminLoginTest extends TestCase
+class AdminLoginTest extends AdminTestCase
 {
     use RefreshDatabase;
 

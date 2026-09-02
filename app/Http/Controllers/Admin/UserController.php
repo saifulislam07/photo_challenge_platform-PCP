@@ -193,7 +193,7 @@ class UserController extends AdminController
     private function permissionGroups(): Collection
     {
         return Permission::query()
-            ->where('guard_name', config('admin-kit.guard'))
+            ->where('guard_name', config('admin-kit.permission_guard'))
             ->orderBy('name')
             ->get()
             ->groupBy(fn (Permission $permission): string => Str::before($permission->name, '.'));
