@@ -635,6 +635,29 @@ The reactable type comes off the URL and is matched against an **allow-list**,
 not resolved as a class name — otherwise the endpoint becomes a way to touch
 models nobody meant to expose.
 
+#### Where the community shows up
+
+The exhibition gallery carries the interaction. **Counts render for everybody;
+only the buttons need somebody signed in** — a visitor sees a living community
+rather than a login prompt on every photograph. The like state for the whole
+page is fetched in **one query** (`whereIn` over the page's ids), not one
+boolean per entry.
+
+Comment threads are **collapsed behind the count** and carry only the last five
+comments; `comments_count` remains the honest total. A photograph with four
+hundred comments must not turn the gallery into a four-hundred-row page.
+
+`/photographers/{user}` is the public profile: points, level, current and
+longest streak, all-time rank, followers, badges and exhibited work. The
+**current streak is read through `StreakService`, never off the column** — a run
+that ended days ago still sits in `current_streak` until something touches it,
+so reading the column would show a streak that is over.
+
+The follow button is **absent, not disabled**, for a visitor and for a member on
+their own page (`is_following` is `null` in both cases); a greyed-out button
+explains itself less well than no button. Photographer names link to the profile
+from the leaderboard, the landing page and the gallery.
+
 #### People's Choice
 
 **One vote per member per exhibition**, enforced by a unique key on

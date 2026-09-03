@@ -139,6 +139,7 @@ class HomeController extends Controller
                 'id' => $submission->id,
                 'caption' => $submission->caption,
                 'photographer' => $submission->user->name,
+                'photographer_id' => $submission->user_id,
                 'photo_url' => $submission->photoUrl('medium'),
                 'exhibition_slug' => $submission->exhibition?->slug,
                 'exhibition_title' => $submission->exhibition?->title,

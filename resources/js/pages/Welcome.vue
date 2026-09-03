@@ -18,6 +18,7 @@ import {
     index as exhibitionsIndex,
     show as exhibitionShow,
 } from '@/routes/exhibitions';
+import { show as photographerShow } from '@/routes/photographers';
 
 type Challenge = {
     title: string;
@@ -41,6 +42,7 @@ type ShowcaseEntry = {
     id: number;
     caption: string | null;
     photographer: string;
+    photographer_id: number;
     photo_url: string | null;
     exhibition_slug: string | null;
     exhibition_title: string | null;
@@ -198,29 +200,43 @@ const primaryAction = computed(() => {
                 </div>
 
                 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <component
-                        :is="entry.exhibition_slug ? Link : 'div'"
+                    <!-- The photograph leads to the show, the name to the
+                         person. One Link around the whole card cannot hold a
+                         second one, so each half links for itself. -->
+                    <div
                         v-for="entry in showcase"
                         :key="entry.id"
-                        :href="
-                            entry.exhibition_slug
-                                ? gallery(entry.exhibition_slug).url
-                                : undefined
-                        "
                         class="group flex flex-col overflow-hidden rounded-xl border border-sidebar-border/70 transition-colors hover:border-primary/50"
                     >
-                        <img
-                            v-if="entry.photo_url"
-                            :src="entry.photo_url"
-                            :alt="
-                                entry.caption ??
-                                `Photograph by ${entry.photographer}`
+                        <component
+                            :is="entry.exhibition_slug ? Link : 'div'"
+                            :href="
+                                entry.exhibition_slug
+                                    ? gallery(entry.exhibition_slug).url
+                                    : undefined
                             "
-                            loading="lazy"
-                            class="aspect-square w-full object-cover"
-                        />
+                        >
+                            <img
+                                v-if="entry.photo_url"
+                                :src="entry.photo_url"
+                                :alt="
+                                    entry.caption ??
+                                    `Photograph by ${entry.photographer}`
+                                "
+                                loading="lazy"
+                                class="aspect-square w-full object-cover"
+                            />
+                        </component>
+
                         <div class="flex flex-col gap-1 p-4">
-                            <p class="font-medium">{{ entry.photographer }}</p>
+                            <Link
+                                :href="
+                                    photographerShow(entry.photographer_id).url
+                                "
+                                class="font-medium underline-offset-4 hover:underline"
+                            >
+                                {{ entry.photographer }}
+                            </Link>
                             <p
                                 v-if="entry.exhibition_title"
                                 class="text-sm text-muted-foreground"
@@ -228,7 +244,7 @@ const primaryAction = computed(() => {
                                 {{ entry.exhibition_title }}
                             </p>
                         </div>
-                    </component>
+                    </div>
                 </div>
             </section>
 
@@ -315,7 +331,12 @@ const primaryAction = computed(() => {
                                 class="w-6 text-muted-foreground tabular-nums"
                                 >{{ row.rank }}</span
                             >
-                            <span class="flex-1">{{ row.name }}</span>
+                            <Link
+                                :href="photographerShow(row.user_id).url"
+                                class="flex-1 underline-offset-4 hover:underline"
+                            >
+                                {{ row.name }}
+                            </Link>
                             <span class="font-medium tabular-nums">{{
                                 row.points
                             }}</span>

@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ExhibitionSubmissionRequest;
+use App\Models\Comment;
 use App\Models\Exhibition;
 use App\Models\ExhibitionSubmission;
+use App\Models\Like;
+use App\Services\CommunityService;
 use App\Services\ExhibitionSubmissionService;
 use App\Services\JudgingService;
 use App\Support\OpenGraph;
@@ -30,6 +33,12 @@ use RuntimeException;
  */
 class ExhibitionController extends Controller
 {
+    /**
+     * How many comments ride along with a gallery entry. Enough to see the
+     * conversation, few enough that a popular photograph does not dominate.
+     */
+    private const THREAD_LENGTH = 5;
+
     public function __construct(private readonly ExhibitionSubmissionService $submissions) {}
 
     /**
@@ -85,10 +94,31 @@ class ExhibitionController extends Controller
     {
         abort_unless($exhibition->status->isPublic(), 404);
 
+        $viewer = request()->user();
+
         $selected = $exhibition->submissions()
             ->selected()
-            ->with('user')
+            ->with([
+                'user',
+                // Ordered oldest-first so a thread reads as a conversation.
+                'comments' => fn ($query) => $query->with('user')->oldest('id'),
+            ])
+            ->withCount(['likes', 'comments', 'votes'])
             ->get();
+
+        // Loaded once for the whole page rather than per entry: with a dozen
+        // photographs on the wall, "has this person liked it" asked one row at
+        // a time is a dozen queries for one boolean each.
+        $liked = $viewer === null ? [] : Like::query()
+            ->where('user_id', $viewer->getKey())
+            ->where('likeable_type', (new ExhibitionSubmission)->getMorphClass())
+            ->whereIn('likeable_id', $selected->modelKeys())
+            ->pluck('likeable_id')
+            ->all();
+
+        $myVote = $viewer === null
+            ? null
+            : app(CommunityService::class)->voteFor($viewer, $exhibition);
 
         // One pass over the ranking answers both questions below. rank() walks
         // every submission's marks, so calling it twice would double the work
@@ -117,10 +147,29 @@ class ExhibitionController extends Controller
                 'photographer' => $submission->user->name,
                 'photo_url' => $submission->photoUrl('medium'),
                 'thumbnail_url' => $submission->photoUrl('thumbnail'),
+                'photographer_id' => $submission->user_id,
                 'judges_choice' => $submission->id === $judgesChoiceId,
-                // Phase 8 fills this in; until then it is always false and the
-                // badge does not render.
                 'peoples_choice' => $submission->isPeoplesChoice(),
+                'likes' => $submission->likes_count,
+                'comments' => $submission->comments_count,
+                'votes' => $submission->votes_count,
+                'liked_by_me' => in_array($submission->id, $liked, true),
+                'voted_by_me' => $myVote === $submission->id,
+                // The tail of the thread, not all of it: comments_count above
+                // is the honest total, and a photograph with four hundred
+                // comments should not make the gallery a four-hundred-row
+                // page. The rest are one click away on the entry itself.
+                'thread' => $submission->comments
+                    ->slice(-self::THREAD_LENGTH)
+                    ->values()
+                    ->map(fn (Comment $comment): array => [
+                        'id' => $comment->id,
+                        'body' => $comment->body,
+                        'author' => $comment->user?->name,
+                        'author_id' => $comment->user_id,
+                        'mine' => $viewer !== null && $comment->user_id === $viewer->getKey(),
+                    ])
+                    ->all(),
             ])
             ->all();
 
@@ -135,6 +184,7 @@ class ExhibitionController extends Controller
                 'submission_end_at' => $exhibition->submission_end_at->toIso8601String(),
             ],
             'entries' => $entries,
+            'voting_open' => app(CommunityService::class)->votingIsOpen($exhibition),
             'og' => (new OpenGraph(
                 title: $exhibition->title.' — '.$exhibition->theme,
                 description: $exhibition->description ?? __('The selected work from this exhibition.'),

@@ -7,6 +7,7 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ExhibitionController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeaderboardController;
+use App\Http\Controllers\PhotographerController;
 use Illuminate\Support\Facades\Route;
 
 // The front page, assembled from live platform data -- see HomeController.
@@ -41,6 +42,11 @@ Route::get('exhibitions/{exhibition}', [ExhibitionController::class, 'show'])->n
 // The gallery of selected work, and the page people actually share.
 Route::get('exhibitions/{exhibition}/gallery', [ExhibitionController::class, 'gallery'])
     ->name('exhibitions.gallery');
+
+// A member's public profile. Public because the point of a photography
+// community is that the work is seen; signing in only adds the follow button.
+Route::get('photographers/{user}', [PhotographerController::class, 'show'])
+    ->name('photographers.show');
 
 // The year in review. The year is optional so /awards lands on the most recent
 // one with activity rather than 404ing.

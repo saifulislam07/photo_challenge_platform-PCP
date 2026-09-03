@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { leaderboard } from '@/routes';
+import { show as photographerShow } from '@/routes/photographers';
 
 type Entry = {
     rank: number;
@@ -160,7 +161,12 @@ const showPage = (page: number) =>
                     >
                         <td class="py-2 pr-4 tabular-nums">{{ entry.rank }}</td>
                         <td class="py-2 pr-4">
-                            {{ entry.name }}
+                            <Link
+                                :href="photographerShow(entry.user_id).url"
+                                class="underline-offset-4 hover:underline"
+                            >
+                                {{ entry.name }}
+                            </Link>
                             <span
                                 v-if="me && entry.user_id === me.user_id"
                                 class="ml-1 text-xs text-muted-foreground"
