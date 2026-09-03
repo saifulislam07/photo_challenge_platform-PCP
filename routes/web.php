@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ChallengeController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\ExhibitionController;
 use App\Http\Controllers\LeaderboardController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +29,11 @@ Route::get('robots.txt', fn () => response(
 // your own pinned row.
 Route::get('leaderboard', [LeaderboardController::class, 'index'])->name('leaderboard');
 
+// Public: an exhibition is something a visitor should be able to read about
+// before deciding to join. Everything that writes sits in the auth group below.
+Route::get('exhibitions', [ExhibitionController::class, 'index'])->name('exhibitions.index');
+Route::get('exhibitions/{exhibition}', [ExhibitionController::class, 'show'])->name('exhibitions.show');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
 
@@ -44,6 +50,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('challenge.store');
 
     Route::get('points', [ChallengeController::class, 'points'])->name('challenge.points');
+
+    // Exhibition entries (Phase 5). Throttled like the daily upload -- these
+    // accept multi-megabyte files and queue image work behind them.
+    Route::prefix('exhibitions/{exhibition}')->name('exhibitions.')->group(function (): void {
+        Route::post('submissions', [ExhibitionController::class, 'storeSubmission'])
+            ->middleware('throttle:photo-upload')
+            ->name('submissions.store');
+
+        Route::post('submissions/{submission}', [ExhibitionController::class, 'updateSubmission'])
+            ->middleware('throttle:photo-upload')
+            ->name('submissions.update');
+
+        Route::post('submissions/{submission}/submit', [ExhibitionController::class, 'submit'])
+            ->name('submissions.submit');
+
+        Route::delete('submissions/{submission}', [ExhibitionController::class, 'destroySubmission'])
+            ->name('submissions.destroy');
+    });
 });
 
 require __DIR__.'/settings.php';

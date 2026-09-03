@@ -310,6 +310,12 @@ return [
                 'permission' => 'upload-calendars.manage',
             ],
             [
+                'label' => 'Exhibitions',
+                'icon' => 'layers',
+                'route' => 'admin.exhibitions.index',
+                'permission' => 'exhibitions.manage',
+            ],
+            [
                 'label' => 'Leaderboard',
                 'icon' => 'trophy',
                 'route' => 'admin.leaderboard.index',

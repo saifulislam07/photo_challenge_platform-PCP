@@ -387,6 +387,57 @@ there is no stored score to rewrite — it drops the cached pages so the next
 read rebuilds from the ledger. That is exactly why it is safe to press, and it
 exists for the case where cache and ledger have drifted anyway.
 
+### Exhibitions
+
+Curated shows, distinct from the daily challenge in every way that matters:
+members choose their best work against a theme rather than uploading whatever
+they shot that day, and it is judged (Phase 6) rather than simply counted.
+
+An `ExhibitionSubmission` carries **its own image**, not a pointer at a
+`PhotoUpload`. Tying the two together would mean deleting a daily upload could
+gut an exhibition entry, and that an exhibition piece must have been shot on a
+particular day — neither of which is true.
+
+#### Lifecycle: draft → upcoming → active → closed
+
+Two of those are decisions and two are consequences:
+
+| Status     | Set by   | Means                                          |
+| ---------- | -------- | ---------------------------------------------- |
+| `draft`    | an admin | still being written; invisible to members      |
+| `upcoming` | the clock| published, window has not opened yet           |
+| `active`   | the clock| published, window is open                      |
+| `closed`   | the clock, or an admin ending it early | window has passed |
+
+`exhibitions:sync-statuses` runs hourly and moves published exhibitions between
+`upcoming`, `active` and `closed`. It never touches a `draft` (publishing is the
+admin's to do) or an exhibition an admin closed early (they meant it).
+
+**The submission gate never reads the status column.**
+`Exhibition::isOpenForSubmissions()` takes published-ness from the status but
+the window from the dates. That split is the whole design: a status that has
+drifted out of sync makes a badge read wrong and nothing else — it can never
+let somebody submit outside their window, or lock them out inside it. The admin
+listing flags drifted rows with an "out of sync" badge, since that is the only
+place it shows.
+
+#### Drafts
+
+A member saves drafts, edits them freely, and **submits once** — that step is
+one-way, because a judge scoring an entry its author can still change is not
+judging anything.
+
+The limit counts *drafts*, not entries, so submitting frees a slot: it exists to
+stop members hoarding half-finished work, not to cap how much they may hand in.
+An exhibition's own `max_drafts_per_user` wins over the site default in
+Settings → Exhibitions; null means inherit, rather than copying the current
+default in at creation time and freezing it.
+
+All of this lives in `Services\ExhibitionSubmissionService`, which the Flutter
+API (Phase 14) will call into — the controller only turns its exceptions into
+form errors. The draft count is taken inside a transaction with a row lock, so
+two requests arriving together cannot both claim the last free slot.
+
 ### Settings
 
 Key/value rows in `settings`, cached, read through the global `setting()`
@@ -449,7 +500,7 @@ The platform is built in phases; see
 | 2     | Admin panel core                      | ✅     |
 | 3     | Daily photo upload & points engine    | ✅     |
 | 4     | Leaderboard                           | ✅     |
-| 5     | Exhibition / event system             |        |
+| 5     | Exhibition / event system             | ✅     |
 | 6     | Judging panel                         |        |
 | 7     | Exhibition gallery & archive          |        |
 | 8     | Community features                    |        |

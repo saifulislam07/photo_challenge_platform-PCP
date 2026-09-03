@@ -4,6 +4,7 @@ import {
     BookOpen,
     Camera,
     Folder,
+    Frame,
     LayoutGrid,
     Medal,
     Menu,
@@ -49,6 +50,7 @@ import {
     points as challengePoints,
     today as challengeToday,
 } from '@/routes/challenge';
+import { index as exhibitionsIndex } from '@/routes/exhibitions';
 import type { BreadcrumbItem, NavItem } from '@/types';
 
 type Props = {
@@ -86,6 +88,11 @@ const mainNavItems: NavItem[] = [
         title: 'Leaderboard',
         href: leaderboard(),
         icon: Medal,
+    },
+    {
+        title: 'Exhibitions',
+        href: exhibitionsIndex(),
+        icon: Frame,
     },
 ];
 

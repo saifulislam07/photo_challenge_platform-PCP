@@ -49,3 +49,16 @@ Schedule::command('points:deduct-missed-uploads')
     ->dailyAt('23:59')
     ->timezone(config('app.timezone'))
     ->withoutOverlapping();
+
+// Exhibition lifecycle (Phase 5): moves published exhibitions between
+// upcoming, active and closed as their windows open and pass. Hourly rather
+// than daily so a window that opens at 09:00 is not shown as "upcoming" until
+// midnight -- and cheap to run that often because it only looks at
+// exhibitions whose status follows the clock at all.
+//
+// Nothing depends on it being timely: the gate on submitting reads the dates,
+// not this status, so a missed run is cosmetic.
+Schedule::command('exhibitions:sync-statuses')
+    ->hourly()
+    ->timezone(config('app.timezone'))
+    ->withoutOverlapping();

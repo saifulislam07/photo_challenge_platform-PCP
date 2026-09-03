@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ExhibitionController;
 use App\Http\Controllers\Admin\LeaderboardController as AdminLeaderboardController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\MenuController;
@@ -193,6 +194,12 @@ Route::prefix((string) config('admin-kit.route.prefix'))
                 Route::middleware('checkpermission:leaderboard.manage')->group(function (): void {
                     Route::get('leaderboard', [AdminLeaderboardController::class, 'index'])->name('leaderboard.index');
                     Route::post('leaderboard/recalculate', [AdminLeaderboardController::class, 'recalculate'])->name('leaderboard.recalculate');
+                });
+
+                // Curated exhibitions (Phase 5).
+                Route::middleware('checkpermission:exhibitions.manage')->group(function (): void {
+                    Route::resource('exhibitions', ExhibitionController::class)
+                        ->except(['show']);
                 });
 
                 // The daily challenge's schedule (Phase 3). Members can only

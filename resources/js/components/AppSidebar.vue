@@ -4,6 +4,7 @@ import {
     BookOpen,
     Camera,
     FolderGit2,
+    Frame,
     LayoutGrid,
     Medal,
     Trophy,
@@ -26,6 +27,7 @@ import {
     points as challengePoints,
     today as challengeToday,
 } from '@/routes/challenge';
+import { index as exhibitionsIndex } from '@/routes/exhibitions';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -48,6 +50,11 @@ const mainNavItems: NavItem[] = [
         title: 'Leaderboard',
         href: leaderboard(),
         icon: Medal,
+    },
+    {
+        title: 'Exhibitions',
+        href: exhibitionsIndex(),
+        icon: Frame,
     },
 ];
 

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -69,13 +70,13 @@ class ExhibitionSubmission extends Model implements HasMedia
     {
         $this->addMediaConversion('thumbnail')
             ->performOnCollections(self::PHOTO_COLLECTION)
-            ->fit(\Spatie\Image\Enums\Fit::Crop, 400, 400)
+            ->fit(Fit::Crop, 400, 400)
             ->format('webp')
             ->quality(80);
 
         $this->addMediaConversion('medium')
             ->performOnCollections(self::PHOTO_COLLECTION)
-            ->fit(\Spatie\Image\Enums\Fit::Max, 1600, 1600)
+            ->fit(Fit::Max, 1600, 1600)
             ->format('webp')
             ->quality(85);
     }

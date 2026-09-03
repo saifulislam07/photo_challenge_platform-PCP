@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
+use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -33,6 +34,11 @@ use Spatie\Sluggable\SlugOptions;
  * @property CarbonImmutable $submission_end_at
  * @property ExhibitionStatus $status
  * @property int|null $max_drafts_per_user
+ *
+ * Populated only by the withCount() calls in the listings -- declared so the
+ * views and controllers that read them are type-checked rather than guessed at.
+ * @property-read int $submissions_count
+ * @property-read int $submitted_count
  */
 class Exhibition extends Model implements HasMedia
 {
@@ -109,13 +115,13 @@ class Exhibition extends Model implements HasMedia
         // exhibition page and a card in the archive listing.
         $this->addMediaConversion('thumbnail')
             ->performOnCollections(self::COVER_COLLECTION)
-            ->fit(\Spatie\Image\Enums\Fit::Crop, 600, 400)
+            ->fit(Fit::Crop, 600, 400)
             ->format('webp')
             ->quality(80);
 
         $this->addMediaConversion('banner')
             ->performOnCollections(self::COVER_COLLECTION)
-            ->fit(\Spatie\Image\Enums\Fit::Max, 1920, 1080)
+            ->fit(Fit::Max, 1920, 1080)
             ->format('webp')
             ->quality(85);
     }
