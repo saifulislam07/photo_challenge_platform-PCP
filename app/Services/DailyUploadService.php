@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\PhotoUploadStatus;
+use App\Events\PhotoUploaded;
 use App\Models\PhotoUpload;
 use App\Models\UploadCalendar;
 use App\Models\User;
@@ -90,6 +91,12 @@ class DailyUploadService
         // (see config('media-library.jobs.perform_conversions')), so nothing
         // is dispatched by hand here -- one mechanism, not two.
         $upload->addMedia($photo)->toMediaCollection(PhotoUpload::PHOTO_COLLECTION);
+
+        // After the transaction and after the media, so every listener sees a
+        // committed row with its photograph attached. Streaks, badges and
+        // (later) notifications hang off this rather than growing inside this
+        // method until it becomes the place every feature has a line in.
+        PhotoUploaded::dispatch($upload);
 
         return $upload;
     }

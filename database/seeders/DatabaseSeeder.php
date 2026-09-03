@@ -20,6 +20,9 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RolePermissionSeeder::class,
             SuperAdminSeeder::class,
+            // Badges are matched on slug, so re-seeding refreshes the wording
+            // without detaching anybody's earned badge.
+            BadgeSeeder::class,
         ]);
     }
 }

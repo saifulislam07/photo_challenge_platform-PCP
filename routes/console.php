@@ -62,3 +62,12 @@ Schedule::command('exhibitions:sync-statuses')
     ->hourly()
     ->timezone(config('app.timezone'))
     ->withoutOverlapping();
+
+// People's Choice (Phase 8): counts the public vote for closed exhibitions and
+// awards the badge. Daily rather than triggered by the close itself, so votes
+// cast in an exhibition's final minutes are still counted -- and re-runnable,
+// so a late recount moves the flag rather than needing a manual fix.
+Schedule::command('exhibitions:settle-peoples-choice')
+    ->dailyAt('01:00')
+    ->timezone(config('app.timezone'))
+    ->withoutOverlapping();

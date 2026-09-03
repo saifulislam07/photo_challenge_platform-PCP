@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Admin\UserStatus;
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -29,6 +31,9 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $name
  * @property string $email
  * @property string|null $bio
+ * @property int $current_streak
+ * @property int $longest_streak
+ * @property CarbonImmutable|null $streak_day
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property UserStatus $status
@@ -86,6 +91,9 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail, Passkey
             'password' => 'hashed',
             'status' => UserStatus::class,
             'two_factor_confirmed_at' => 'datetime',
+            'current_streak' => 'integer',
+            'longest_streak' => 'integer',
+            'streak_day' => 'immutable_date',
         ];
     }
 
@@ -184,6 +192,53 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail, Passkey
     public function pointsEntries(): HasMany
     {
         return $this->hasMany(PointsLogEntry::class);
+    }
+
+    /**
+     * @return HasMany<PhotoUpload, $this>
+     */
+    public function photoUploads(): HasMany
+    {
+        return $this->hasMany(PhotoUpload::class);
+    }
+
+    /**
+     * @return BelongsToMany<Badge, $this>
+     */
+    public function badges(): BelongsToMany
+    {
+        return $this->belongsToMany(Badge::class, 'user_badges')
+            ->withPivot('awarded_at')
+            ->withTimestamps();
+    }
+
+    /**
+     * The people this member follows.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function following(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'user_follows', 'follower_id', 'following_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * The people following this member.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function followers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'user_follows', 'following_id', 'follower_id')
+            ->withTimestamps();
+    }
+
+    public function isFollowing(User|int $other): bool
+    {
+        return $this->following()
+            ->whereKey($other instanceof User ? $other->getKey() : $other)
+            ->exists();
     }
 
     /**

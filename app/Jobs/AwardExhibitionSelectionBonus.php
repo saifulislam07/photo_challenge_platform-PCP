@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Enums\PointsReason;
+use App\Events\SubmissionSelected;
 use App\Models\ExhibitionSubmission;
 use App\Services\PointCalculationService;
 use App\Support\Admin\PointsSettings;
@@ -47,6 +48,11 @@ class AwardExhibitionSelectionBonus implements ShouldQueue
         if ($submission === null || $submission->selected_at === null) {
             return;
         }
+
+        // Fired here rather than from the selection service so it only happens
+        // for entries still selected by the time this ran -- the same
+        // condition the bonus is paid under.
+        SubmissionSelected::dispatch($submission);
 
         $bonus = PointsSettings::exhibitionSelectionBonus();
 

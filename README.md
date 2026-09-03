@@ -570,6 +570,91 @@ ends deliberately.
 
 A page that sets no `og` prop renders no tags at all.
 
+### Community
+
+#### Streaks
+
+`current_streak` and `longest_streak` live on the user row — a deliberate
+exception to how the rest of this platform works. `current_streak` alone could
+be walked back from `photo_uploads` cheaply, but `longest_streak` would mean
+scanning a member's whole history on every profile view, and that only gets
+slower for the members who have been here longest.
+
+**Nothing resets the counter at midnight.** That would mean a nightly pass over
+every member to write a zero most of them already have. `StreakService::currentFor()`
+does the reset on read instead: anything not touched today or yesterday is over.
+So a member who stopped a week ago still has `current_streak = 10` in the
+database and reads as `0` everywhere it matters. `recalculateFor()` rebuilds
+both counters from the uploads when they drift.
+
+Milestone bonuses are paid **once**, deduplicated on (user, reason, user) —
+they reward getting there, not staying there, so a member who broke a run and
+reached seven days again is not paid twice.
+
+#### Badges
+
+| Badge | Earned by |
+| --- | --- |
+| First Upload | Your first daily photo |
+| 7-Day Streak | Seven days running |
+| 30-Day Streak | Thirty days running |
+| 100 Photos | A hundred daily uploads |
+| First Exhibition Selection | Having a submission selected |
+| People's Choice | Winning an exhibition's public vote |
+
+Badges are **rows, not an enum**, so an admin can add a seasonal or partner
+badge without a deploy. The rule that earns each one is code, keyed by `slug`;
+the row carries only what a member reads — which is why renaming a badge cannot
+detach it from the rule that grants it.
+
+Awarding is idempotent. Events fire more than once, and a member seeing "First
+Upload" twice on their profile makes the whole feature look broken. Counts come
+from the uploads rather than a counter, so a backfill cannot leave somebody
+holding a badge the history does not support.
+
+Everything that follows from an upload but is not the upload itself hangs off
+the `PhotoUploaded` event — registered explicitly in `AppServiceProvider`,
+since `bootstrap/app.php` turns event discovery off.
+
+#### Levels
+
+Derived from the points total, never stored: `Beginner → Amateur → Pro →
+Master`, thresholds in Settings → Community. Retuning them moves everybody at
+once, which is intended rather than a bug.
+
+#### Likes, comments and follows
+
+Likes and comments are polymorphic over daily uploads and exhibition entries —
+different kinds of work, identical reaction. Two rate limits, keyed on the
+member rather than the IP: **60/min for likes** (generous, since people burst
+through a gallery) and **5/min for comments** (tight, since that is where spam
+arrives). A member deletes their own comments; `comments.moderate` deletes
+anybody's.
+
+The reactable type comes off the URL and is matched against an **allow-list**,
+not resolved as a class name — otherwise the endpoint becomes a way to touch
+models nobody meant to expose.
+
+#### People's Choice
+
+**One vote per member per exhibition**, enforced by a unique key on
+`(exhibition_id, user_id)` — `exhibition_id` is denormalised onto the vote row
+precisely so the database can enforce that rather than leaving it to a race in
+application code. Voting for a second entry *moves* the vote: a member choosing
+their favourite has to choose, or the vote is just another like and decides
+nothing.
+
+Only selected work is up for the vote, and voting opens when the work goes on
+the wall — not when submissions close, because there is nothing to vote on until
+judging is done.
+
+`exhibitions:settle-peoples-choice` runs daily and decides closed exhibitions.
+Unlike Judges' Choice, which is derived on the fly, this one is **written down**:
+votes can arrive late, and a prize that silently changed hands a week after it
+was announced would be worse than one fixed when it was decided. A re-run moves
+the flag if the count changed; the badge is not taken back. **A tie is left
+undecided** rather than broken on id order, which would be inventing an answer.
+
 ### Settings
 
 Key/value rows in `settings`, cached, read through the global `setting()`
@@ -635,7 +720,7 @@ The platform is built in phases; see
 | 5     | Exhibition / event system             | ✅     |
 | 6     | Judging panel                         | ✅     |
 | 7     | Exhibition gallery & archive          | ✅     |
-| 8     | Community features                    |        |
+| 8     | Community features                    | ✅     |
 | 9     | Notifications                         |        |
 | 10    | Monetization & ads manager            |        |
 | 11    | Search & query performance            |        |

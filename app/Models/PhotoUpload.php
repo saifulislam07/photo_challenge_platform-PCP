@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\PhotoUploadStatus;
+use App\Models\Concerns\Reactable;
 use Carbon\CarbonImmutable;
 use Database\Factories\PhotoUploadFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -35,6 +36,7 @@ class PhotoUpload extends Model implements HasMedia
     use HasFactory;
 
     use InteractsWithMedia;
+    use Reactable;
 
     public const PHOTO_COLLECTION = 'daily_photos';
 

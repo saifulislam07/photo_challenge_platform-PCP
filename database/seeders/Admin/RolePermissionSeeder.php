@@ -60,6 +60,7 @@ class RolePermissionSeeder extends Seeder
         'exhibitions.select',
         'judging.score',
         'awards.manage',
+        'comments.moderate',
     ];
 
     public function run(): void
@@ -101,6 +102,7 @@ class RolePermissionSeeder extends Seeder
             'exhibitions.select',
             'judging.score',
             'awards.manage',
+            'comments.moderate',
         ]);
 
         // Editor manages content (can write and publish pages, and needs
@@ -117,6 +119,7 @@ class RolePermissionSeeder extends Seeder
             'media.manage',
             'contact-messages.view',
             'contact-messages.manage',
+            'comments.moderate',
         ]);
 
         // Judges score exhibition submissions (Phase 6) and need to reach the

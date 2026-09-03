@@ -269,6 +269,7 @@ Route::prefix((string) config('admin-kit.route.prefix'))
                         Route::post('seo', [SettingsController::class, 'updateSeo'])->name('seo.update');
                         Route::post('points', [SettingsController::class, 'updatePoints'])->name('points.update');
                         Route::post('exhibitions', [SettingsController::class, 'updateExhibitions'])->name('exhibitions.update');
+                        Route::post('community', [SettingsController::class, 'updateCommunity'])->name('community.update');
                         Route::post('system', [SettingsController::class, 'updateSystem'])->name('system.update');
                     });
 

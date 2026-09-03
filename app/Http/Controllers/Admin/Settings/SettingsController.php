@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Settings;
 
 use App\Http\Controllers\Admin\AdminController;
+use App\Http\Requests\Admin\Settings\CommunitySettingsRequest;
 use App\Http\Requests\Admin\Settings\ContactSettingsRequest;
 use App\Http\Requests\Admin\Settings\ExhibitionSettingsRequest;
 use App\Http\Requests\Admin\Settings\GeneralSettingsRequest;
@@ -15,8 +16,10 @@ use App\Http\Requests\Admin\Settings\SystemSettingsRequest;
 use App\Models\User;
 use App\Notifications\Admin\SystemAlert;
 use App\Support\Admin\ExhibitionSettings;
+use App\Support\Admin\LevelSettings;
 use App\Support\Admin\PointsSettings;
 use App\Support\Admin\SettingsManager;
+use App\Support\Admin\StreakSettings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Notification;
@@ -44,6 +47,9 @@ class SettingsController extends AdminController
             'system' => $this->settings->group('system'),
             'points' => $this->settings->group('points') + PointsSettings::defaults(),
             'exhibitions' => $this->settings->group('exhibitions') + ExhibitionSettings::defaults(),
+            'community' => $this->settings->group('community')
+                + StreakSettings::defaults()
+                + LevelSettings::defaults(),
             'logo' => filled($general['logo_media_id'] ?? null) ? Media::query()->find($general['logo_media_id']) : null,
             'favicon' => filled($general['favicon_media_id'] ?? null) ? Media::query()->find($general['favicon_media_id']) : null,
             'defaultOgImage' => filled($seo['default_og_image_media_id'] ?? null) ? Media::query()->find($seo['default_og_image_media_id']) : null,
@@ -113,6 +119,23 @@ class SettingsController extends AdminController
         ]);
 
         return $this->redirectToTab('exhibitions', __('Exhibition settings saved.'));
+    }
+
+    /**
+     * Streak bonuses and level thresholds (Phase 8).
+     *
+     * One tab because both answer the same question -- what a member's effort
+     * is worth -- and an admin tuning one almost always wants to see the other.
+     */
+    public function updateCommunity(CommunitySettingsRequest $request): RedirectResponse
+    {
+        $this->settings->saveGroup(
+            'community',
+            $request->validated(),
+            array_fill_keys(array_keys($request->validated()), 'integer'),
+        );
+
+        return $this->redirectToTab('community', __('Community settings saved.'));
     }
 
     public function updateSystem(SystemSettingsRequest $request): RedirectResponse

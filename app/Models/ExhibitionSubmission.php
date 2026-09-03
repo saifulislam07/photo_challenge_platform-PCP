@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\SubmissionStatus;
+use App\Models\Concerns\Reactable;
 use Carbon\CarbonImmutable;
 use Database\Factories\ExhibitionSubmissionFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,6 +41,7 @@ class ExhibitionSubmission extends Model implements HasMedia
     use HasFactory;
 
     use InteractsWithMedia;
+    use Reactable;
 
     public const PHOTO_COLLECTION = 'submission';
 
@@ -152,6 +154,16 @@ class ExhibitionSubmission extends Model implements HasMedia
     public function judgeScores(): HasMany
     {
         return $this->hasMany(JudgeScore::class, 'exhibition_submission_id');
+    }
+
+    /**
+     * The public votes for this entry (Phase 8).
+     *
+     * @return HasMany<ExhibitionVote, $this>
+     */
+    public function votes(): HasMany
+    {
+        return $this->hasMany(ExhibitionVote::class, 'exhibition_submission_id');
     }
 
     /**

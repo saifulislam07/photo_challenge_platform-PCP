@@ -24,8 +24,8 @@ class RolePermissionSeederTest extends AdminTestCase
 
         $this->assertSame(
             [
-                'activity-log.view', 'awards.manage', 'backups.manage', 'contact-messages.delete',
-                'contact-messages.manage', 'contact-messages.view',
+                'activity-log.view', 'awards.manage', 'backups.manage', 'comments.moderate',
+                'contact-messages.delete', 'contact-messages.manage', 'contact-messages.view',
                 'dashboard.view', 'exhibitions.manage', 'exhibitions.select', 'horizon.view',
                 'judging.score', 'leaderboard.manage', 'media.manage', 'menus.manage', 'pages.create', 'pages.delete', 'pages.update',
                 'pages.view', 'permissions.manage', 'roles.manage', 'settings.integrations.manage', 'settings.manage',
@@ -83,7 +83,7 @@ class RolePermissionSeederTest extends AdminTestCase
                 'pages.delete', 'media.manage', 'contact-messages.view', 'contact-messages.manage', 'contact-messages.delete',
                 'activity-log.view', 'backups.manage', 'horizon.view', 'upload-calendars.manage',
                 'leaderboard.manage', 'exhibitions.manage', 'exhibitions.select', 'judging.score',
-                'awards.manage',
+                'awards.manage', 'comments.moderate',
             ],
             $admin->permissions->pluck('name')->all(),
         );
@@ -91,7 +91,7 @@ class RolePermissionSeederTest extends AdminTestCase
         $this->assertEqualsCanonicalizing(
             [
                 'dashboard.view', 'users.view', 'pages.view', 'pages.create', 'pages.update', 'media.manage',
-                'contact-messages.view', 'contact-messages.manage',
+                'contact-messages.view', 'contact-messages.manage', 'comments.moderate',
             ],
             $editor->permissions->pluck('name')->all(),
         );
@@ -129,7 +129,7 @@ class RolePermissionSeederTest extends AdminTestCase
         $this->runRoleSeeder();
         $this->runRoleSeeder();
 
-        $this->assertSame(27, Permission::query()->count());
+        $this->assertSame(28, Permission::query()->count());
         $this->assertSame(5, Role::query()->count());
         $this->assertSame(19, Menu::query()->count());
     }

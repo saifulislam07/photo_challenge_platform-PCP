@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AwardController;
 use App\Http\Controllers\ChallengeController;
+use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ExhibitionController;
 use App\Http\Controllers\HomeController;
@@ -63,6 +64,38 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('challenge.store');
 
     Route::get('points', [ChallengeController::class, 'points'])->name('challenge.points');
+
+    // Community actions (Phase 8). All redirect back: these are things you do
+    // while looking at something else.
+    Route::prefix('community')->name('community.')->group(function (): void {
+        // Liking is cheap and people do it in bursts while browsing a gallery,
+        // so the limit is generous -- it exists to stop a script, not a
+        // enthusiastic member.
+        Route::post('like/{type}/{id}', [CommunityController::class, 'like'])
+            ->middleware('throttle:community-like')
+            ->whereIn('type', ['photo', 'submission'])
+            ->whereNumber('id')
+            ->name('like');
+
+        // Comments are tighter: this is the endpoint spam arrives through, and
+        // nobody writes six considered sentences a minute.
+        Route::post('comment/{type}/{id}', [CommunityController::class, 'comment'])
+            ->middleware('throttle:community-comment')
+            ->whereIn('type', ['photo', 'submission'])
+            ->whereNumber('id')
+            ->name('comment');
+
+        Route::delete('comment/{comment}', [CommunityController::class, 'destroyComment'])
+            ->name('comment.destroy');
+
+        Route::post('follow/{user}', [CommunityController::class, 'follow'])
+            ->middleware('throttle:community-like')
+            ->name('follow');
+
+        Route::post('vote/{submission}', [CommunityController::class, 'vote'])
+            ->middleware('throttle:community-like')
+            ->name('vote');
+    });
 
     // Exhibition entries (Phase 5). Throttled like the daily upload -- these
     // accept multi-megabyte files and queue image work behind them.

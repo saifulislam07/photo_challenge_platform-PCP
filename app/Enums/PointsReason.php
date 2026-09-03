@@ -16,6 +16,8 @@ enum PointsReason: string
     case DailyUpload = 'daily_upload';
     case MissedUpload = 'missed_upload';
     case ExhibitionSelection = 'exhibition_selection';
+    case StreakSeven = 'streak_7';
+    case StreakThirty = 'streak_30';
     case AdminAdjustment = 'admin_adjustment';
 
     public function label(): string
@@ -24,6 +26,8 @@ enum PointsReason: string
             self::DailyUpload => __('Daily upload'),
             self::MissedUpload => __('Missed upload'),
             self::ExhibitionSelection => __('Selected for exhibition'),
+            self::StreakSeven => __('7-day streak'),
+            self::StreakThirty => __('30-day streak'),
             self::AdminAdjustment => __('Manual adjustment'),
         };
     }

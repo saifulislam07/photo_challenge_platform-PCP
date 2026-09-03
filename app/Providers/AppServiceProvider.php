@@ -2,7 +2,12 @@
 
 namespace App\Providers;
 
+use App\Events\PhotoUploaded;
+use App\Events\SubmissionSelected;
 use App\Listeners\Admin\BackupEventSubscriber;
+use App\Listeners\AwardSelectionBadge;
+use App\Listeners\AwardUploadBadges;
+use App\Listeners\UpdateStreakOnUpload;
 use App\Models\Admin\ContactMessage;
 use App\Models\PointsLogEntry;
 use App\Models\User;
@@ -60,6 +65,24 @@ class AppServiceProvider extends ServiceProvider
         // Generous enough to retry a failed upload a few times, tight enough
         // that a script cannot sit there pushing 12MB files at the image
         // pipeline.
+        // Community actions (Phase 8), keyed on the member rather than the IP:
+        // a household or an office behind one address are separate people, and
+        // the behaviour being limited is per-account anyway.
+        //
+        // Two tiers because the risks differ. Liking is cheap and people do it
+        // in bursts while browsing a gallery, so the limit only has to stop a
+        // script. Commenting is where spam arrives, and nobody writes six
+        // considered sentences in a minute.
+        RateLimiter::for(
+            'community-like',
+            fn (Request $request): Limit => Limit::perMinute(60)->by((string) $request->user()?->getKey()),
+        );
+
+        RateLimiter::for(
+            'community-comment',
+            fn (Request $request): Limit => Limit::perMinute(5)->by((string) $request->user()?->getKey()),
+        );
+
         RateLimiter::for(
             'photo-upload',
             fn (Request $request): Limit => Limit::perMinute(6)->by((string) $request->user()?->getKey()),
@@ -143,6 +166,13 @@ class AppServiceProvider extends ServiceProvider
                 'nkRecentNotifications' => $nkNotifiable?->notifications()->latest()->limit(5)->get() ?? collect(),
             ]);
         });
+
+        // Phase 8: registered explicitly because bootstrap/app.php turns event
+        // discovery off -- see its comment for why. Everything that follows
+        // from an upload but is not the upload itself lives here.
+        Event::listen(PhotoUploaded::class, UpdateStreakOnUpload::class);
+        Event::listen(PhotoUploaded::class, AwardUploadBadges::class);
+        Event::listen(SubmissionSelected::class, AwardSelectionBadge::class);
 
         // Phase 4: the leaderboard is derived from points_log, so a cached
         // page is only valid until the ledger changes. Registered here rather
