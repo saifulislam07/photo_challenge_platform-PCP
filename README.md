@@ -735,6 +735,81 @@ was announced would be worse than one fixed when it was decided. A re-run moves
 the flag if the count changed; the badge is not taken back. **A tie is left
 undecided** rather than broken on id order, which would be inventing an answer.
 
+### Notifications
+
+Six types, registered once in `App\Support\NotificationSettings`: daily upload
+reminder, exhibition opened, exhibition closing soon, points updated, rank
+changed, and exhibition selection result. **The registry is the single source** —
+the settings page, the inbox filters and the delivery rules all render from it,
+so adding a type is one entry rather than six edits.
+
+**Two rules live on `MemberNotification` so no subclass can forget them.**
+
+`ShouldQueue` is on the base class. A member-facing notification is sent from
+inside a web request — an upload, a selection, a settled exhibition — and one
+that delivers synchronously puts an SMTP round trip in front of a page load.
+
+`via()` asks the member which channels they want rather than declaring a fixed
+list. That is what makes the settings page genuinely control delivery: a
+subclass never gets to answer the question, so it cannot bypass a preference by
+accident. A preferences screen that does not control delivery is worse than none
+— it tells somebody they turned something off while it keeps arriving.
+
+#### Defaults, and the trap they avoid
+
+`notification_preferences` is JSON on `users`, and **null means everything on**.
+`NotificationSettings::resolve()` treats **anything the stored array does not
+mention as on**, which is the point: a type added after somebody last saved
+their settings reaches them, rather than being silently off for every existing
+member. That failure mode is how a notification system becomes one nobody
+trusts.
+
+The registry's `channels` is a **ceiling, not a setting** — a member can switch a
+channel off, never on for a type that does not send on it. Points and rank are
+in-app only for that reason: an inbox that fills up daily is one nobody reads.
+
+#### What is deliberately not sent
+
+- **A routine daily upload raises no points notification.** It happens every day
+  by design, and the upload page already said "+10 points" a second earlier.
+  Notifying for the expected outcome of the thing you just did would put a
+  permanent unread badge on a platform where the badge should mean something
+  happened.
+- **Rank changes fire only on a milestone crossing** (top 1/3/10/25/100). Going
+  from #41 to #40 is not news, and without the filter this would fire for most
+  of the membership most days.
+- **Unsuccessful exhibition entries are not notified.** The gallery says who was
+  chosen; a platform that mails people to say no is one they stop entering.
+- **Closing reminders go only to members holding a draft.** Warning everybody
+  would make it an advertisement — a deadline warning is for somebody with
+  something to lose.
+
+#### Scheduling
+
+Rank is compared daily rather than hooked to the ledger, because a rank is
+relative: it moves when *other people* upload, and notifying on every such shift
+would mean telling somebody they dropped a place several times a night.
+`users.last_seen_rank` records where they stood at the **last check**, not at the
+last notification — "up from #14" means since we last looked — and it is written
+every run so the next comparison stays meaningful.
+
+All three commands (`notifications:daily-reminder`, `:exhibition-closing`,
+`:rank-changes`) only queue. They walk the whole membership or the whole
+leaderboard, and the scheduler must not hold the minute while they do.
+
+#### The inbox
+
+**Reading the list marks nothing read.** Marking happens when a member says so,
+or when they follow a notification's link — an inbox that empties itself the
+moment you glance at it loses things. Marking one is scoped to the member's own
+relation, so a guessed id belonging to somebody else is a 404 rather than a way
+into their inbox.
+
+The bell's count and preview are **Inertia closures**, lazily evaluated: they
+cost nothing on a partial reload that did not ask for them, and nothing at all
+for a visitor — for whom the shared prop is null and the component renders
+nothing. A bell with nothing behind it is a button that lies.
+
 ### Settings
 
 Key/value rows in `settings`, cached, read through the global `setting()`
