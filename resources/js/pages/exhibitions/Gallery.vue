@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Heart, MessageCircle, Vote } from '@lucide/vue';
+import { Award, Heart, MessageCircle, Users, Vote } from '@lucide/vue';
 import { computed, reactive, ref } from 'vue';
 import Heading from '@/components/Heading.vue';
+import Lightbox from '@/components/Lightbox.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { comment, like, vote } from '@/routes/community';
@@ -113,6 +114,9 @@ const submitComment = (entry: Entry) => {
 
 const removeComment = (id: number) =>
     router.delete(destroyComment(id).url, { preserveScroll: true });
+
+/** Index of the photograph the lightbox is showing, or null when closed. */
+const lightboxAt = ref<number | null>(null);
 </script>
 
 <template>
@@ -159,19 +163,30 @@ const removeComment = (id: number) =>
 
         <div v-else class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             <figure
-                v-for="entry in entries"
+                v-for="(entry, index) in entries"
                 :key="entry.id"
                 class="flex flex-col overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
             >
-                <img
+                <!-- A button, not a bare image with a click handler: on a
+                     photography site the full-size view is the point, and it
+                     has to be reachable from the keyboard. -->
+                <button
                     v-if="entry.photo_url"
-                    :src="entry.photo_url"
-                    :alt="
-                        entry.caption ?? `Photograph by ${entry.photographer}`
-                    "
-                    loading="lazy"
-                    class="aspect-square w-full object-cover"
-                />
+                    type="button"
+                    class="group"
+                    :aria-label="`View ${entry.caption ?? 'photograph'} by ${entry.photographer} full size`"
+                    @click="lightboxAt = index"
+                >
+                    <img
+                        :src="entry.photo_url"
+                        :alt="
+                            entry.caption ??
+                            `Photograph by ${entry.photographer}`
+                        "
+                        loading="lazy"
+                        class="aspect-square w-full object-cover transition-opacity group-hover:opacity-90"
+                    />
+                </button>
 
                 <figcaption class="flex flex-1 flex-col gap-2 p-4">
                     <div
@@ -180,14 +195,16 @@ const removeComment = (id: number) =>
                     >
                         <span
                             v-if="entry.judges_choice"
-                            class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200"
+                            class="flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200"
                         >
+                            <Award class="size-3" aria-hidden="true" />
                             Judges' Choice
                         </span>
                         <span
                             v-if="entry.peoples_choice"
-                            class="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-900 dark:bg-sky-900/40 dark:text-sky-200"
+                            class="flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-900 dark:bg-sky-900/40 dark:text-sky-200"
                         >
+                            <Users class="size-3" aria-hidden="true" />
                             People's Choice
                         </span>
                     </div>
@@ -320,5 +337,11 @@ const removeComment = (id: number) =>
                 </figcaption>
             </figure>
         </div>
+
+        <Lightbox
+            :slides="entries"
+            :open-at="lightboxAt"
+            @close="lightboxAt = null"
+        />
     </div>
 </template>

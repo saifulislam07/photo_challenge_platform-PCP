@@ -9,6 +9,8 @@ use App\Models\PhotoUpload;
 use App\Models\PointsLogEntry;
 use App\Services\DailyUploadService;
 use App\Services\PointCalculationService;
+use App\Services\StreakService;
+use App\Support\Admin\LevelSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,6 +28,7 @@ class ChallengeController extends Controller
     public function __construct(
         private readonly DailyUploadService $uploads,
         private readonly PointCalculationService $points,
+        private readonly StreakService $streaks,
     ) {}
 
     /**
@@ -36,6 +39,7 @@ class ChallengeController extends Controller
         $user = $request->user();
         $today = $this->uploads->today();
         $calendar = $this->uploads->activeCalendar($today);
+        $points = $this->points->totalFor($user);
 
         $upload = PhotoUpload::query()
             ->where('user_id', $user->getKey())
@@ -50,6 +54,9 @@ class ChallengeController extends Controller
                 'ends_on' => $calendar->ends_on->toDateString(),
                 'points_per_upload' => $this->points->uploadValue($calendar),
                 'missed_penalty' => $this->points->missedPenalty($calendar),
+                // Tonight, not the calendar's end weeks out: this is the
+                // deadline that makes anybody act today.
+                'closes_at' => $today->endOfDay()->toIso8601String(),
             ],
             'upload' => $upload === null ? null : [
                 'id' => $upload->id,
@@ -57,7 +64,12 @@ class ChallengeController extends Controller
                 'photo_url' => $upload->photoUrl(),
                 'uploaded_at' => $upload->uploaded_at->toIso8601String(),
             ],
-            'total_points' => $this->points->totalFor($user),
+            'total_points' => $points,
+            'level' => LevelSettings::for($points),
+            // Through the service, never off the column: a run that ended days
+            // ago still sits in current_streak until something touches it.
+            'current_streak' => $this->streaks->currentFor($user, $today),
+            'longest_streak' => $user->longest_streak,
         ]);
     }
 

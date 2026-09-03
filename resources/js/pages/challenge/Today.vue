@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
+import Countdown from '@/components/Countdown.vue';
 import DailyUploadForm from '@/components/DailyUploadForm.vue';
 import Heading from '@/components/Heading.vue';
+import LevelBar from '@/components/LevelBar.vue';
+import StatTile from '@/components/StatTile.vue';
+import StreakFlame from '@/components/StreakFlame.vue';
 import { today as todayRoute } from '@/routes/challenge';
 
 type Window = {
@@ -9,6 +13,8 @@ type Window = {
     ends_on: string;
     points_per_upload: number;
     missed_penalty: number;
+    /** Midnight tonight: the deadline that makes anybody act today. */
+    closes_at: string;
 };
 
 type Upload = {
@@ -23,6 +29,9 @@ defineProps<{
     window: Window | null;
     upload: Upload | null;
     total_points: number;
+    level: { name: string; next: string | null; points_to_next: number | null };
+    current_streak: number;
+    longest_streak: number;
 }>();
 
 defineOptions({
@@ -39,8 +48,35 @@ defineOptions({
         <Heading
             variant="small"
             title="Today's challenge"
-            :description="`One photo a day. You have ${total_points} points.`"
+            description="One photo a day."
         />
+
+        <!-- What the day is worth, before the form asks for it. -->
+        <section class="grid gap-4 sm:grid-cols-3">
+            <StatTile label="Points" :value="total_points.toLocaleString()" />
+
+            <div
+                class="flex flex-col justify-center rounded-xl border border-sidebar-border/70 p-4 dark:border-sidebar-border"
+            >
+                <LevelBar
+                    :name="level.name"
+                    :next="level.next"
+                    :points-to-next="level.points_to_next"
+                    :points="total_points"
+                />
+            </div>
+
+            <div
+                class="flex flex-col justify-center rounded-xl border border-sidebar-border/70 p-4 dark:border-sidebar-border"
+            >
+                <p class="mb-1 text-sm text-muted-foreground">Streak</p>
+                <StreakFlame
+                    :current="current_streak"
+                    :longest="longest_streak"
+                    size="lg"
+                />
+            </div>
+        </section>
 
         <!-- No window covers today, so there is nothing to upload into. Said
              plainly rather than showing a form that would only reject them. -->
@@ -59,7 +95,13 @@ defineOptions({
             <div
                 class="rounded-xl border border-sidebar-border/70 p-4 text-sm dark:border-sidebar-border"
             >
-                <p class="font-medium">{{ window.title }}</p>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <p class="font-medium">{{ window.title }}</p>
+                    <p v-if="!upload" class="font-medium">
+                        Closes in
+                        <Countdown :to="window.closes_at" />
+                    </p>
+                </div>
                 <p class="mt-1 text-muted-foreground">
                     Open until {{ window.ends_on }}. An upload is worth
                     {{ window.points_per_upload }} points; missing a day costs

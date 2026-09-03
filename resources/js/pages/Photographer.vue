@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
+import BadgeChip from '@/components/BadgeChip.vue';
 import Heading from '@/components/Heading.vue';
+import LevelBar from '@/components/LevelBar.vue';
+import SectionHeading from '@/components/SectionHeading.vue';
+import StatTile from '@/components/StatTile.vue';
+import StreakFlame from '@/components/StreakFlame.vue';
 import { Button } from '@/components/ui/button';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { follow } from '@/routes/community';
 import { gallery } from '@/routes/exhibitions';
 
@@ -66,168 +72,159 @@ const formatDate = (iso: string) =>
 <template>
     <Head :title="photographer.name" />
 
-    <div class="flex flex-col gap-8 p-4">
-        <!-- Identity ----------------------------------------------------- -->
-        <section class="flex flex-wrap items-start gap-6">
-            <img
-                v-if="photographer.avatar_url"
-                :src="photographer.avatar_url"
-                :alt="photographer.name"
-                class="size-24 rounded-full object-cover"
-            />
-            <div
-                v-else
-                class="flex size-24 items-center justify-center rounded-full bg-muted text-2xl font-semibold text-muted-foreground"
-                aria-hidden="true"
-            >
-                {{ photographer.name.charAt(0) }}
-            </div>
-
-            <div class="flex flex-1 flex-col gap-2">
-                <Heading
-                    variant="small"
-                    :title="photographer.name"
-                    :description="photographer.level.name"
+    <TooltipProvider :delay-duration="200">
+        <div class="flex flex-col gap-8 p-4">
+            <!-- Identity ----------------------------------------------------- -->
+            <section class="flex flex-wrap items-start gap-6">
+                <img
+                    v-if="photographer.avatar_url"
+                    :src="photographer.avatar_url"
+                    :alt="photographer.name"
+                    class="size-24 rounded-full object-cover"
                 />
-
-                <p
-                    v-if="photographer.bio"
-                    class="max-w-2xl text-muted-foreground"
-                >
-                    {{ photographer.bio }}
-                </p>
-
-                <p class="text-sm text-muted-foreground">
-                    {{ photographer.followers }} followers &middot;
-                    {{ photographer.following }} following
-                </p>
-            </div>
-
-            <!-- Absent rather than disabled for a visitor or for your own
-                 page: a greyed-out button explains itself less well than no
-                 button at all. -->
-            <Button
-                v-if="is_following !== null"
-                :variant="is_following ? 'outline' : 'default'"
-                @click="toggleFollow"
-            >
-                {{ is_following ? 'Following' : 'Follow' }}
-            </Button>
-        </section>
-
-        <!-- Standing ----------------------------------------------------- -->
-        <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div class="rounded-xl border border-sidebar-border/70 p-4">
-                <p class="text-sm text-muted-foreground">Points</p>
-                <p class="text-2xl font-semibold tabular-nums">
-                    {{ photographer.points }}
-                </p>
-                <p
-                    v-if="photographer.rank"
-                    class="mt-1 text-xs text-muted-foreground"
-                >
-                    #{{ photographer.rank }} all time
-                </p>
-            </div>
-
-            <div class="rounded-xl border border-sidebar-border/70 p-4">
-                <p class="text-sm text-muted-foreground">Level</p>
-                <p class="text-2xl font-semibold">
-                    {{ photographer.level.name }}
-                </p>
-                <p
-                    v-if="photographer.level.next"
-                    class="mt-1 text-xs text-muted-foreground"
-                >
-                    {{ photographer.level.points_to_next }} to
-                    {{ photographer.level.next }}
-                </p>
-            </div>
-
-            <div class="rounded-xl border border-sidebar-border/70 p-4">
-                <p class="text-sm text-muted-foreground">Current streak</p>
-                <p class="text-2xl font-semibold tabular-nums">
-                    {{ photographer.current_streak }}
-                </p>
-                <p class="mt-1 text-xs text-muted-foreground">
-                    {{ photographer.current_streak === 1 ? 'day' : 'days' }}
-                </p>
-            </div>
-
-            <div class="rounded-xl border border-sidebar-border/70 p-4">
-                <p class="text-sm text-muted-foreground">Longest streak</p>
-                <p class="text-2xl font-semibold tabular-nums">
-                    {{ photographer.longest_streak }}
-                </p>
-                <p class="mt-1 text-xs text-muted-foreground">
-                    {{ photographer.longest_streak === 1 ? 'day' : 'days' }}
-                </p>
-            </div>
-        </section>
-
-        <!-- Badges ------------------------------------------------------- -->
-        <section v-if="badges.length > 0" class="flex flex-col gap-3">
-            <h2 class="text-lg font-medium">Badges</h2>
-
-            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <div
-                    v-for="badge in badges"
-                    :key="badge.slug ?? badge.awarded_at"
-                    class="rounded-xl border border-sidebar-border/70 p-4"
+                    v-else
+                    class="flex size-24 items-center justify-center rounded-full bg-muted text-2xl font-semibold text-muted-foreground"
+                    aria-hidden="true"
                 >
-                    <p class="font-medium">{{ badge.name }}</p>
-                    <p class="text-sm text-muted-foreground">
-                        {{ badge.description }}
+                    {{ photographer.name.charAt(0) }}
+                </div>
+
+                <div class="flex flex-1 flex-col gap-2">
+                    <Heading
+                        variant="small"
+                        :title="photographer.name"
+                        :description="photographer.level.name"
+                    />
+
+                    <p
+                        v-if="photographer.bio"
+                        class="max-w-2xl text-muted-foreground"
+                    >
+                        {{ photographer.bio }}
                     </p>
-                    <p class="mt-2 text-xs text-muted-foreground">
-                        Earned {{ formatDate(badge.awarded_at) }}
+
+                    <p class="text-sm text-muted-foreground">
+                        {{ photographer.followers }} followers &middot;
+                        {{ photographer.following }} following
                     </p>
                 </div>
-            </div>
-        </section>
 
-        <!-- Work --------------------------------------------------------- -->
-        <section class="flex flex-col gap-3">
-            <h2 class="text-lg font-medium">Exhibited work</h2>
+                <!-- Absent rather than disabled for a visitor or for your own
+                 page: a greyed-out button explains itself less well than no
+                 button at all. -->
+                <Button
+                    v-if="is_following !== null"
+                    :variant="is_following ? 'outline' : 'default'"
+                    @click="toggleFollow"
+                >
+                    {{ is_following ? 'Following' : 'Follow' }}
+                </Button>
+            </section>
 
-            <div
-                v-if="selected.length === 0"
-                class="rounded-xl border border-sidebar-border/70 p-6 text-sm text-muted-foreground"
-            >
-                {{
-                    is_self
-                        ? 'None of your work has been selected for an exhibition yet.'
-                        : 'No work selected for an exhibition yet.'
-                }}
-            </div>
-
-            <div v-else class="grid gap-4 sm:grid-cols-3 lg:grid-cols-4">
-                <component
-                    :is="work.exhibition_slug ? Link : 'div'"
-                    v-for="work in selected"
-                    :key="work.id"
-                    :href="
-                        work.exhibition_slug
-                            ? gallery(work.exhibition_slug).url
+            <!-- Standing ----------------------------------------------------- -->
+            <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <StatTile
+                    label="Points"
+                    :value="photographer.points.toLocaleString()"
+                    :hint="
+                        photographer.rank
+                            ? `#${photographer.rank} all time`
                             : undefined
                     "
-                    class="overflow-hidden rounded-xl border border-sidebar-border/70 transition-colors hover:border-primary/50"
+                />
+
+                <div
+                    class="flex flex-col justify-center rounded-xl border border-sidebar-border/70 p-4 dark:border-sidebar-border"
                 >
-                    <img
-                        v-if="work.photo_url"
-                        :src="work.photo_url"
-                        :alt="work.caption ?? 'Exhibited photograph'"
-                        loading="lazy"
-                        class="aspect-square w-full object-cover"
+                    <LevelBar
+                        :name="photographer.level.name"
+                        :next="photographer.level.next"
+                        :points-to-next="photographer.level.points_to_next"
+                        :points="photographer.points"
                     />
-                    <p
-                        v-if="work.exhibition_title"
-                        class="p-3 text-xs text-muted-foreground"
+                </div>
+
+                <div
+                    class="flex flex-col justify-center rounded-xl border border-sidebar-border/70 p-4 dark:border-sidebar-border"
+                >
+                    <p class="mb-1 text-sm text-muted-foreground">Streak</p>
+                    <StreakFlame
+                        :current="photographer.current_streak"
+                        :longest="photographer.longest_streak"
+                        size="lg"
+                    />
+                </div>
+
+                <StatTile
+                    label="All-time rank"
+                    :value="photographer.rank ? `#${photographer.rank}` : '—'"
+                    :hint="photographer.rank ? undefined : 'No points yet'"
+                    accent="gold"
+                />
+            </section>
+
+            <!-- Badges ------------------------------------------------------- -->
+            <section v-if="badges.length > 0" class="flex flex-col gap-3">
+                <SectionHeading title="Badges" />
+
+                <div class="flex flex-wrap gap-3">
+                    <BadgeChip
+                        v-for="badge in badges"
+                        :key="badge.slug ?? badge.awarded_at"
+                        :name="badge.name ?? 'Badge'"
+                        :description="
+                            badge.description
+                                ? `${badge.description} — earned ${formatDate(badge.awarded_at)}`
+                                : `Earned ${formatDate(badge.awarded_at)}`
+                        "
+                    />
+                </div>
+            </section>
+
+            <!-- Work --------------------------------------------------------- -->
+            <section class="flex flex-col gap-3">
+                <SectionHeading title="Exhibited work" />
+
+                <div
+                    v-if="selected.length === 0"
+                    class="rounded-xl border border-sidebar-border/70 p-6 text-sm text-muted-foreground"
+                >
+                    {{
+                        is_self
+                            ? 'None of your work has been selected for an exhibition yet.'
+                            : 'No work selected for an exhibition yet.'
+                    }}
+                </div>
+
+                <div v-else class="grid gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                    <component
+                        :is="work.exhibition_slug ? Link : 'div'"
+                        v-for="work in selected"
+                        :key="work.id"
+                        :href="
+                            work.exhibition_slug
+                                ? gallery(work.exhibition_slug).url
+                                : undefined
+                        "
+                        class="overflow-hidden rounded-xl border border-sidebar-border/70 transition-colors hover:border-primary/50"
                     >
-                        {{ work.exhibition_title }}
-                    </p>
-                </component>
-            </div>
-        </section>
-    </div>
+                        <img
+                            v-if="work.photo_url"
+                            :src="work.photo_url"
+                            :alt="work.caption ?? 'Exhibited photograph'"
+                            loading="lazy"
+                            class="aspect-square w-full object-cover"
+                        />
+                        <p
+                            v-if="work.exhibition_title"
+                            class="p-3 text-xs text-muted-foreground"
+                        >
+                            {{ work.exhibition_title }}
+                        </p>
+                    </component>
+                </div>
+            </section>
+        </div>
+    </TooltipProvider>
 </template>

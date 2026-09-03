@@ -9,7 +9,9 @@ use App\Models\PhotoUpload;
 use App\Models\PointsLogEntry;
 use App\Models\UploadCalendar;
 use App\Models\User;
+use App\Services\StreakService;
 use App\Support\Admin\PointsSettings;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -251,5 +253,63 @@ class DailyUploadTest extends TestCase
         $this->actingAs($user)
             ->post(route('challenge.store'), ['photo' => $this->photo()])
             ->assertStatus(429);
+    }
+
+    // -- what the page shows alongside the form ------------------------------
+
+    public function test_the_page_reports_level_and_streak()
+    {
+        UploadCalendar::factory()->create();
+
+        $user = $this->member();
+        PointsLogEntry::factory()->for($user)->worth(600)->create();
+
+        $this->actingAs($user)
+            ->get(route('challenge.today'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('total_points', 600)
+                ->where('level.name', 'Pro')
+                ->where('level.next', 'Master'));
+    }
+
+    /**
+     * Read through the service, not off the column: a run that ended days ago
+     * still sits in current_streak until something touches it.
+     */
+    public function test_a_stale_streak_reads_as_zero_on_the_challenge_page()
+    {
+        UploadCalendar::factory()->create();
+
+        $user = $this->member();
+        $this->app->make(StreakService::class)
+            ->recordUpload($user, CarbonImmutable::now()->subDays(9));
+
+        $this->actingAs($user)
+            ->get(route('challenge.today'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('current_streak', 0)
+                ->where('longest_streak', 1));
+    }
+
+    /**
+     * Tonight, not the calendar's end weeks out: this is the deadline that
+     * makes anybody act today.
+     */
+    public function test_the_window_carries_tonights_deadline()
+    {
+        UploadCalendar::factory()->create([
+            'starts_on' => CarbonImmutable::now()->subDay(),
+            'ends_on' => CarbonImmutable::now()->addDays(14),
+        ]);
+
+        $this->actingAs($this->member())
+            ->get(route('challenge.today'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where(
+                'window.closes_at',
+                CarbonImmutable::now()->endOfDay()->toIso8601String(),
+            ));
     }
 }
