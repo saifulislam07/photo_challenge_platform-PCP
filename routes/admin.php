@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\Settings\SettingsController;
 use App\Http\Controllers\Admin\TwoFactorController;
 use App\Http\Controllers\Admin\UploadCalendarController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\YearlyAwardController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -226,6 +227,17 @@ Route::prefix((string) config('admin-kit.route.prefix'))
                         Route::get('/', [ExhibitionSelectionController::class, 'show'])->name('show');
                         Route::put('/', [ExhibitionSelectionController::class, 'update'])->name('update');
                         Route::post('run', [ExhibitionSelectionController::class, 'run'])->name('run');
+                    });
+
+                // Yearly awards (Phase 7), entered by hand.
+                Route::middleware('checkpermission:awards.manage')
+                    ->prefix('awards')
+                    ->name('awards.')
+                    ->group(function (): void {
+                        Route::get('/', [YearlyAwardController::class, 'index'])->name('index');
+                        Route::post('/', [YearlyAwardController::class, 'store'])->name('store');
+                        Route::put('{award}', [YearlyAwardController::class, 'update'])->name('update');
+                        Route::delete('{award}', [YearlyAwardController::class, 'destroy'])->name('destroy');
                     });
 
                 // The judging panel (Phase 6) -- what the `judge` role reaches.

@@ -8,6 +8,8 @@ use App\Http\Requests\ExhibitionSubmissionRequest;
 use App\Models\Exhibition;
 use App\Models\ExhibitionSubmission;
 use App\Services\ExhibitionSubmissionService;
+use App\Services\JudgingService;
+use App\Support\OpenGraph;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -31,14 +33,22 @@ class ExhibitionController extends Controller
     public function __construct(private readonly ExhibitionSubmissionService $submissions) {}
 
     /**
-     * Every exhibition members may see, open ones first.
+     * The archive: every exhibition members may see, newest window first.
+     *
+     * Open ones are not floated to the top -- the ordering is purely by when
+     * the window opened, so the list reads as a history and a visitor scrolling
+     * back finds the shows in the order they happened.
      */
     public function index(): Response
     {
         $exhibitions = Exhibition::query()
             ->published()
-            ->withCount(['submissions as submitted_count' => fn ($query) => $query->submitted()])
+            ->withCount([
+                'submissions as submitted_count' => fn ($query) => $query->submitted(),
+                'submissions as selected_count' => fn ($query) => $query->selected(),
+            ])
             ->orderByDesc('submission_start_at')
+            ->orderByDesc('id')
             ->paginate(12)
             ->through(fn (Exhibition $exhibition): array => [
                 'slug' => $exhibition->slug,
@@ -48,11 +58,90 @@ class ExhibitionController extends Controller
                 'status_label' => $exhibition->status->label(),
                 'is_open' => $exhibition->isOpenForSubmissions(),
                 'cover_url' => $exhibition->coverUrl('thumbnail'),
+                'submission_start_at' => $exhibition->submission_start_at->toIso8601String(),
                 'submission_end_at' => $exhibition->submission_end_at->toIso8601String(),
                 'submitted_count' => $exhibition->submitted_count,
+                // Drives whether the card links to the gallery or the brief.
+                'selected_count' => $exhibition->selected_count,
             ]);
 
-        return Inertia::render('exhibitions/Index', ['exhibitions' => $exhibitions]);
+        return Inertia::render('exhibitions/Index', [
+            'exhibitions' => $exhibitions,
+            'og' => (new OpenGraph(
+                title: __('Exhibitions'),
+                description: __('Curated photography shows. Every theme, and the work that was chosen.'),
+            ))->toArray(),
+        ]);
+    }
+
+    /**
+     * The gallery: the work that was chosen.
+     *
+     * Public and unauthenticated -- this is the page people share, and a
+     * selected photographer sending it to friends should not be sending them to
+     * a login screen.
+     */
+    public function gallery(Exhibition $exhibition, JudgingService $judging): Response
+    {
+        abort_unless($exhibition->status->isPublic(), 404);
+
+        $selected = $exhibition->submissions()
+            ->selected()
+            ->with('user')
+            ->get();
+
+        // One pass over the ranking answers both questions below. rank() walks
+        // every submission's marks, so calling it twice would double the work
+        // of rendering the page.
+        $ranked = $judging->rank($exhibition);
+
+        // Judges' Choice is derived, not stored: whichever selected entry
+        // scored highest. A column would be a second copy of an answer a
+        // re-judge could leave stale.
+        $judgesChoiceId = $ranked
+            ->first(fn (array $row): bool => $row['submission']->isSelected())['submission']->id ?? null;
+
+        // Ordered by the ranking so the strongest work leads the grid, with
+        // anything unranked (selected before judging, say) after it.
+        $order = $ranked->pluck('submission.id')->flip();
+
+        $entries = $selected
+            // Collection::flip() hands back mixed keys; the position is an int.
+            ->sortBy(fn (ExhibitionSubmission $s): int => (int) ($order[$s->id] ?? PHP_INT_MAX))
+            ->values()
+            ->map(fn (ExhibitionSubmission $submission): array => [
+                'id' => $submission->id,
+                'caption' => $submission->caption,
+                // user_id is a non-nullable foreign key with a cascade delete,
+                // so a submission without an author cannot exist.
+                'photographer' => $submission->user->name,
+                'photo_url' => $submission->photoUrl('medium'),
+                'thumbnail_url' => $submission->photoUrl('thumbnail'),
+                'judges_choice' => $submission->id === $judgesChoiceId,
+                // Phase 8 fills this in; until then it is always false and the
+                // badge does not render.
+                'peoples_choice' => $submission->isPeoplesChoice(),
+            ])
+            ->all();
+
+        return Inertia::render('exhibitions/Gallery', [
+            'exhibition' => [
+                'slug' => $exhibition->slug,
+                'title' => $exhibition->title,
+                'theme' => $exhibition->theme,
+                'description' => $exhibition->description,
+                'cover_url' => $exhibition->coverUrl('banner'),
+                'status_label' => $exhibition->status->label(),
+                'submission_end_at' => $exhibition->submission_end_at->toIso8601String(),
+            ],
+            'entries' => $entries,
+            'og' => (new OpenGraph(
+                title: $exhibition->title.' — '.$exhibition->theme,
+                description: $exhibition->description ?? __('The selected work from this exhibition.'),
+                image: $exhibition->coverUrl('banner'),
+                type: 'article',
+            ))->toArray(),
+        ]);
     }
 
     public function show(Request $request, Exhibition $exhibition): Response
@@ -90,6 +179,12 @@ class ExhibitionController extends Controller
                 'submission_end_at' => $exhibition->submission_end_at->toIso8601String(),
                 'max_drafts_per_user' => $exhibition->maxDraftsPerUser(),
             ],
+            'og' => (new OpenGraph(
+                title: $exhibition->title.' — '.$exhibition->theme,
+                description: $exhibition->description,
+                image: $exhibition->coverUrl('banner'),
+                type: 'article',
+            ))->toArray(),
             'mine' => $mine,
             'remaining_drafts' => $user === null
                 ? null

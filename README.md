@@ -513,6 +513,46 @@ permission-driven menu as everything else. They cannot reach the selection
 screen: marking work and deciding what wins are different jobs, and a judge who
 could see the running ranking would be judging against it.
 
+### Gallery, archive and awards
+
+`/exhibitions` is the archive — every published show, newest window first, so
+the list reads as a history. A card links to the **gallery** if work was
+selected, and to the brief if the show is still running.
+
+`/exhibitions/{slug}/gallery` shows the selected work and nothing else. Public
+and unauthenticated: this is the page people share, and a selected photographer
+sending it to friends should not be sending them to a login screen.
+
+**Judges' Choice is derived, not stored** — whichever selected entry scored
+highest, which `JudgingService` already knows. A column would be a second copy
+of an answer a re-judge could leave stale. **People's Choice is stored**
+(`peoples_choice_at`), because it comes from votes that do not exist until
+Phase 8; until then the flag is never set and the badge never renders.
+
+`/awards/{year}` shows two lists side by side and **deliberately does not merge
+them**: the standings come from the ledger and cannot be argued with, the prizes
+are an admin's decision. Deriving the awards from the leaderboard would remove
+the judgement they exist to record, and would make a prize like "Most Improved"
+impossible to express at all.
+
+### Share previews (Open Graph)
+
+Controllers build an `App\Support\OpenGraph` and pass it as an `og` prop;
+`app.blade.php` prints it into `<head>` before the app boots.
+
+**This has to be server-rendered.** Facebook, WhatsApp, Slack and search
+crawlers fetch the HTML and read it without running any JavaScript — an Inertia
+page that sets its tags after mounting shares as a blank card, and there is no
+way to tell from a browser that it has happened. The same reasoning applies to
+`<title>`: the Vue page sets it again on mount, but without the server-rendered
+version every page a search engine indexes is titled with the app name.
+
+Rich text is stripped to a sentence and trimmed to 200 characters, since a
+description cut mid-word by somebody else's renderer looks worse than one that
+ends deliberately.
+
+A page that sets no `og` prop renders no tags at all.
+
 ### Settings
 
 Key/value rows in `settings`, cached, read through the global `setting()`
@@ -577,7 +617,7 @@ The platform is built in phases; see
 | 4     | Leaderboard                           | ✅     |
 | 5     | Exhibition / event system             | ✅     |
 | 6     | Judging panel                         | ✅     |
-| 7     | Exhibition gallery & archive          |        |
+| 7     | Exhibition gallery & archive          | ✅     |
 | 8     | Community features                    |        |
 | 9     | Notifications                         |        |
 | 10    | Monetization & ads manager            |        |

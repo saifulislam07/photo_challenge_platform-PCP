@@ -42,6 +42,7 @@ use Spatie\Sluggable\SlugOptions;
  * views and controllers that read them are type-checked rather than guessed at.
  * @property-read int $submissions_count
  * @property-read int $submitted_count
+ * @property-read int $selected_count
  */
 class Exhibition extends Model implements HasMedia
 {

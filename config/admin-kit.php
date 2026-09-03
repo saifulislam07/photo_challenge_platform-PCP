@@ -330,6 +330,12 @@ return [
                 'permission' => 'leaderboard.manage',
             ],
             [
+                'label' => 'Awards',
+                'icon' => 'star',
+                'route' => 'admin.awards.index',
+                'permission' => 'awards.manage',
+            ],
+            [
                 'label' => 'Backups',
                 'icon' => 'database',
                 'route' => 'admin.backups.index',

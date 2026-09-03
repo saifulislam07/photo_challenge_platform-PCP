@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import {
+    Award,
     BookOpen,
     Camera,
     Folder,
@@ -45,7 +46,7 @@ import UserMenuContent from '@/components/UserMenuContent.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { getInitials } from '@/composables/useInitials';
 import { toUrl } from '@/lib/utils';
-import { dashboard, leaderboard } from '@/routes';
+import { awards, dashboard, leaderboard } from '@/routes';
 import {
     points as challengePoints,
     today as challengeToday,
@@ -93,6 +94,11 @@ const mainNavItems: NavItem[] = [
         title: 'Exhibitions',
         href: exhibitionsIndex(),
         icon: Frame,
+    },
+    {
+        title: 'Awards',
+        href: awards(),
+        icon: Award,
     },
 ];
 

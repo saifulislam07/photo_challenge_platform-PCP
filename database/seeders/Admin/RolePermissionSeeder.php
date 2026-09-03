@@ -59,6 +59,7 @@ class RolePermissionSeeder extends Seeder
         'exhibitions.manage',
         'exhibitions.select',
         'judging.score',
+        'awards.manage',
     ];
 
     public function run(): void
@@ -99,6 +100,7 @@ class RolePermissionSeeder extends Seeder
             'exhibitions.manage',
             'exhibitions.select',
             'judging.score',
+            'awards.manage',
         ]);
 
         // Editor manages content (can write and publish pages, and needs
@@ -195,11 +197,16 @@ class RolePermissionSeeder extends Seeder
         ]);
 
         Menu::query()->create([
-            'label' => 'Backups', 'icon' => 'database', 'route' => 'admin.backups.index',
-            'order' => 9, 'permission_name' => 'backups.manage',
+            'label' => 'Awards', 'icon' => 'star', 'route' => 'admin.awards.index',
+            'order' => 9, 'permission_name' => 'awards.manage',
         ]);
 
-        $settings = Menu::query()->create(['label' => 'Settings', 'icon' => 'settings', 'order' => 10]);
+        Menu::query()->create([
+            'label' => 'Backups', 'icon' => 'database', 'route' => 'admin.backups.index',
+            'order' => 10, 'permission_name' => 'backups.manage',
+        ]);
+
+        $settings = Menu::query()->create(['label' => 'Settings', 'icon' => 'settings', 'order' => 11]);
 
         $children = [
             ['label' => 'General', 'route' => 'admin.settings.edit', 'permission_name' => 'settings.manage'],

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import Heading from '@/components/Heading.vue';
-import { index as exhibitionsIndex, show } from '@/routes/exhibitions';
+import { gallery, index as exhibitionsIndex, show } from '@/routes/exhibitions';
 
 type Exhibition = {
     slug: string;
@@ -11,8 +11,10 @@ type Exhibition = {
     status_label: string;
     is_open: boolean;
     cover_url: string | null;
+    submission_start_at: string;
     submission_end_at: string;
     submitted_count: number;
+    selected_count: number;
 };
 
 defineProps<{
@@ -29,6 +31,13 @@ defineOptions({
         breadcrumbs: [{ title: 'Exhibitions', href: exhibitionsIndex() }],
     },
 });
+
+// A show with selected work leads to its gallery -- that is what a visitor
+// browsing the archive came to see. One still in progress leads to the brief.
+const destinationFor = (exhibition: Exhibition) =>
+    exhibition.selected_count > 0
+        ? gallery(exhibition.slug).url
+        : show(exhibition.slug).url;
 
 const formatDate = (iso: string) =>
     new Date(iso).toLocaleDateString(undefined, {
@@ -59,7 +68,7 @@ const formatDate = (iso: string) =>
             <Link
                 v-for="exhibition in exhibitions.data"
                 :key="exhibition.slug"
-                :href="show(exhibition.slug).url"
+                :href="destinationFor(exhibition)"
                 class="flex flex-col overflow-hidden rounded-xl border border-sidebar-border/70 transition-colors hover:border-primary/50 dark:border-sidebar-border"
             >
                 <img
@@ -91,7 +100,11 @@ const formatDate = (iso: string) =>
                             }}
                         </span>
                         <span class="text-xs text-muted-foreground">
-                            {{ exhibition.submitted_count }} entries
+                            {{
+                                exhibition.selected_count > 0
+                                    ? `${exhibition.selected_count} selected`
+                                    : `${exhibition.submitted_count} entries`
+                            }}
                         </span>
                     </div>
 

@@ -32,6 +32,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property SubmissionStatus $status
  * @property CarbonImmutable|null $submitted_at
  * @property CarbonImmutable|null $selected_at
+ * @property CarbonImmutable|null $peoples_choice_at
  */
 class ExhibitionSubmission extends Model implements HasMedia
 {
@@ -49,6 +50,7 @@ class ExhibitionSubmission extends Model implements HasMedia
         'status',
         'submitted_at',
         'selected_at',
+        'peoples_choice_at',
     ];
 
     /**
@@ -60,6 +62,7 @@ class ExhibitionSubmission extends Model implements HasMedia
             'status' => SubmissionStatus::class,
             'submitted_at' => 'immutable_datetime',
             'selected_at' => 'immutable_datetime',
+            'peoples_choice_at' => 'immutable_datetime',
         ];
     }
 
@@ -125,6 +128,20 @@ class ExhibitionSubmission extends Model implements HasMedia
     public function isSelected(): bool
     {
         return $this->selected_at !== null;
+    }
+
+    /**
+     * Voted for by the public.
+     *
+     * The voting itself arrives in Phase 8; until then this is always false and
+     * the badge simply does not render. There is no Judges' Choice equivalent
+     * here on purpose -- that one is whichever selected entry scored highest,
+     * which JudgingService already knows, and storing it would be a second copy
+     * of an answer a re-judge could leave stale.
+     */
+    public function isPeoplesChoice(): bool
+    {
+        return $this->peoples_choice_at !== null;
     }
 
     /**

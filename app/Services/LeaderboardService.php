@@ -106,6 +106,71 @@ class LeaderboardService
     }
 
     /**
+     * The standings for one calendar year, best first.
+     *
+     * Not paginated: the awards page (Phase 7) wants a short list of the year's
+     * best, and asking for the top ten of a year is a different question from
+     * browsing a board.
+     *
+     * @return list<LeaderboardRow>
+     */
+    public function yearly(int $year, int $limit = 10): array
+    {
+        $payload = $this->cache->remember(
+            $this->pageKey("yearly:{$year}", 1)."::{$limit}",
+            self::TTL_SECONDS,
+            function () use ($year, $limit): array {
+                $rows = $this->totalsQuery(null, $year)
+                    ->orderByDesc('total')
+                    ->orderBy('last_entry_at')
+                    ->orderBy('user_id')
+                    ->limit($limit)
+                    ->get();
+
+                $names = User::query()
+                    ->whereIn('id', $rows->pluck('user_id'))
+                    ->pluck('name', 'id');
+
+                return $rows->values()->map(fn ($row, int $index): array => [
+                    'rank' => $index + 1,
+                    'user_id' => (int) $row->user_id,
+                    'name' => (string) ($names[$row->user_id] ?? __('Deleted member')),
+                    'points' => (int) $row->total,
+                ])->all();
+            },
+        );
+
+        return array_values((array) $payload);
+    }
+
+    /**
+     * Every year that has ledger activity, newest first.
+     *
+     * @return list<int>
+     */
+    public function yearsWithActivity(): array
+    {
+        $years = $this->cache->remember(
+            'leaderboard:years',
+            self::TTL_SECONDS,
+            function (): array {
+                $expression = DB::connection()->getDriverName() === 'sqlite'
+                    ? "strftime('%Y', created_at)"
+                    : 'YEAR(created_at)';
+
+                return PointsLogEntry::query()
+                    ->selectRaw("{$expression} as year")
+                    ->distinct()
+                    ->orderByDesc('year')
+                    ->pluck('year')
+                    ->all();
+            },
+        );
+
+        return array_values(array_map(intval(...), (array) $years));
+    }
+
+    /**
      * Where one member sits on a board, or null if they have no entries on it.
      *
      * Counted rather than searched: asking "how many members rank above me" is
@@ -169,6 +234,7 @@ class LeaderboardService
         }
 
         $this->cache->forget('leaderboard:months');
+        $this->cache->forget('leaderboard:years');
     }
 
     // -- internals ----------------------------------------------------------
@@ -230,7 +296,7 @@ class LeaderboardService
      * One row per member with any activity on the board: their total, and when
      * their last contributing entry landed.
      */
-    private function totalsQuery(?string $month): QueryBuilder
+    private function totalsQuery(?string $month, ?int $year = null): QueryBuilder
     {
         $query = DB::table('points_log')
             ->select('user_id')
@@ -244,6 +310,12 @@ class LeaderboardService
             $query->whereBetween('created_at', [$start, $start->endOfMonth()]);
         }
 
+        if ($year !== null) {
+            $start = CarbonImmutable::create($year, 1, 1)->startOfYear();
+
+            $query->whereBetween('created_at', [$start, $start->endOfYear()]);
+        }
+
         return $query;
     }
 
@@ -252,10 +324,17 @@ class LeaderboardService
      */
     private function knownBoards(): array
     {
-        return ['all-time', ...array_map(
-            fn (string $month): string => "monthly:{$month}",
-            $this->monthsWithActivity(),
-        )];
+        return [
+            'all-time',
+            ...array_map(
+                fn (string $month): string => "monthly:{$month}",
+                $this->monthsWithActivity(),
+            ),
+            ...array_map(
+                fn (int $year): string => "yearly:{$year}",
+                $this->yearsWithActivity(),
+            ),
+        ];
     }
 
     private function versionKey(string $board): string

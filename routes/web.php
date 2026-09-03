@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AwardController;
 use App\Http\Controllers\ChallengeController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ExhibitionController;
@@ -33,6 +34,16 @@ Route::get('leaderboard', [LeaderboardController::class, 'index'])->name('leader
 // before deciding to join. Everything that writes sits in the auth group below.
 Route::get('exhibitions', [ExhibitionController::class, 'index'])->name('exhibitions.index');
 Route::get('exhibitions/{exhibition}', [ExhibitionController::class, 'show'])->name('exhibitions.show');
+
+// The gallery of selected work, and the page people actually share.
+Route::get('exhibitions/{exhibition}/gallery', [ExhibitionController::class, 'gallery'])
+    ->name('exhibitions.gallery');
+
+// The year in review. The year is optional so /awards lands on the most recent
+// one with activity rather than 404ing.
+Route::get('awards/{year?}', [AwardController::class, 'show'])
+    ->whereNumber('year')
+    ->name('awards');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');

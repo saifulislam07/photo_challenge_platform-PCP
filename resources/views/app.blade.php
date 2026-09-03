@@ -34,11 +34,27 @@
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
+        {{-- Share preview. Rendered here rather than from Vue because the
+             crawlers that read these do not run JavaScript -- a page that sets
+             its tags after mounting shares as a blank card. Controllers supply
+             the `og` prop (App\Support\OpenGraph); pages without one print
+             nothing. --}}
+        @include('partials.open-graph', ['og' => $page['props']['og'] ?? null])
+
         @fonts
 
         @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Laravel') }}</title>
+            {{-- The Vue page sets this again on mount, but a crawler never
+                 gets that far -- without the server-rendered version every
+                 page a search engine indexes is titled with the app name. --}}
+            <title>
+                @if (filled($page['props']['og']['title'] ?? null))
+                    {{ $page['props']['og']['title'] }} &middot; {{ config('app.name', 'Laravel') }}
+                @else
+                    {{ config('app.name', 'Laravel') }}
+                @endif
+            </title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
