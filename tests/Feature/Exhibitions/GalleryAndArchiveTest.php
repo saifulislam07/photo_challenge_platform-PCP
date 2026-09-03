@@ -270,7 +270,9 @@ class GalleryAndArchiveTest extends TestCase
 
     public function test_a_page_without_a_share_card_renders_no_open_graph_tags()
     {
-        $html = (string) $this->get('/')->assertOk()->getContent();
+        // The login screen, not the front page: the front page sets its own
+        // share card, and using it here only worked until it did.
+        $html = (string) $this->get(route('login'))->assertOk()->getContent();
 
         $this->assertStringNotContainsString('og:title', $html);
     }

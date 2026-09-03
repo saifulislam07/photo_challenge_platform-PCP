@@ -4,10 +4,12 @@ use App\Http\Controllers\AwardController;
 use App\Http\Controllers\ChallengeController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ExhibitionController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeaderboardController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Welcome')->name('home');
+// The front page, assembled from live platform data -- see HomeController.
+Route::get('/', HomeController::class)->name('home');
 
 // The receiving end of <x-admin::contact-form /> (Phase 16) -- throttled
 // since, unlike everything else in this file, it's a public POST endpoint

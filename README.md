@@ -513,6 +513,23 @@ permission-driven menu as everything else. They cannot reach the selection
 screen: marking work and deciding what wins are different jobs, and a judge who
 could see the running ranking would be judging against it.
 
+### The front page
+
+`/` is assembled from live platform data rather than marketing copy about it —
+the open challenge, recently selected work, the current exhibition, the leading
+photographers, the latest prizes. A visitor deciding whether to join is looking
+at real photographs by real members, and a page built this way cannot drift out
+of date the way a hand-written one does.
+
+**Every section degrades to nothing rather than to an empty frame.** A fresh
+install with no calendar, no exhibitions and no points renders a short page with
+a sign-up call — not a skeleton of headings with nothing under them. Half of
+`HomePageTest` exists to hold that, because the empty state is the one nobody
+remembers to look at.
+
+The share card uses the most recent selected photograph rather than a logo, so
+it changes as the platform does.
+
 ### Gallery, archive and awards
 
 `/exhibitions` is the archive — every published show, newest window first, so
