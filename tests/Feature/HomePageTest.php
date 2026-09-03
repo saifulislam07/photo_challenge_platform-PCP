@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Badge;
 use App\Models\Exhibition;
 use App\Models\ExhibitionSubmission;
 use App\Models\PhotoUpload;
@@ -11,7 +12,11 @@ use App\Models\PointsLogEntry;
 use App\Models\UploadCalendar;
 use App\Models\User;
 use App\Models\YearlyAward;
+use App\Services\BadgeService;
+use App\Services\StreakService;
+use App\Support\Admin\SettingsManager;
 use Carbon\CarbonImmutable;
+use Database\Seeders\BadgeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -48,7 +53,11 @@ class HomePageTest extends TestCase
                 ->where('exhibition', null)
                 ->where('awards', null)
                 ->has('showcase', 0)
-                ->has('topPhotographers', 0));
+                ->has('topPhotographers', 0)
+                // New on a fresh clone: no member, so no standing; too few
+                // members, so no numbers to boast about.
+                ->where('standing', null)
+                ->where('stats', null));
     }
 
     public function test_it_is_public()
@@ -264,6 +273,165 @@ class HomePageTest extends TestCase
 
         $this->assertStringContainsString('og:image', $html);
         $this->assertStringContainsString('winner', $html);
+    }
+
+    // -- the level ladder ----------------------------------------------------
+
+    public function test_the_ladder_comes_from_the_settings_not_the_page()
+    {
+        $this->app->make(SettingsManager::class)->saveGroup(
+            'community',
+            ['level_amateur_at' => 42],
+            ['level_amateur_at' => 'integer'],
+        );
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('levels', 4)
+                ->where('levels.0.name', 'Beginner')
+                ->where('levels.0.at', 0)
+                ->where('levels.1.name', 'Amateur')
+                // Retuned in settings a moment ago; a hard-coded ladder would
+                // still be claiming 100 here.
+                ->where('levels.1.at', 42));
+    }
+
+    // -- badges ---------------------------------------------------------------
+
+    /**
+     * All of them, earned or not: knowing what is next is most of why anybody
+     * chases one.
+     */
+    public function test_it_lists_every_badge()
+    {
+        $this->seed(BadgeSeeder::class);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('badges', 6)
+                // Null, not false: nothing is unearned when there is nobody
+                // to have earned it, so a visitor sees every chip lit.
+                ->where('badges.0.earned', null));
+    }
+
+    public function test_a_member_sees_which_badges_they_hold()
+    {
+        $this->seed(BadgeSeeder::class);
+
+        $user = User::factory()->create();
+        $this->app->make(BadgeService::class)->award($user, Badge::FIRST_UPLOAD);
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->assertInertia(function ($page) {
+                $badges = collect($page->toArray()['props']['badges']);
+
+                $this->assertTrue($badges->firstWhere('slug', Badge::FIRST_UPLOAD)['earned']);
+                $this->assertFalse($badges->firstWhere('slug', Badge::STREAK_SEVEN)['earned']);
+            });
+    }
+
+    // -- the member's own standing --------------------------------------------
+
+    public function test_a_member_gets_their_standing_in_the_hero()
+    {
+        $user = User::factory()->create();
+        PointsLogEntry::factory()->for($user)->worth(600)->create();
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('standing.points', 600)
+                ->where('standing.level.name', 'Pro')
+                ->where('standing.rank', 1));
+    }
+
+    /**
+     * Read through the service, not off the column: a run that ended days ago
+     * still sits in current_streak until something touches it.
+     */
+    public function test_a_stale_streak_reads_as_zero_in_the_hero()
+    {
+        $user = User::factory()->create();
+
+        $this->app->make(StreakService::class)
+            ->recordUpload($user, CarbonImmutable::now()->subDays(9));
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('standing.current_streak', 0)
+                ->where('standing.longest_streak', 1));
+    }
+
+    // -- the numbers ----------------------------------------------------------
+
+    /**
+     * "12 photographers" is not social proof; it is an argument against
+     * joining. The section reappears on its own once the floor is passed.
+     */
+    public function test_a_young_platform_shows_no_numbers()
+    {
+        User::factory()->count(5)->create();
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('stats', null));
+    }
+
+    public function test_the_numbers_appear_once_the_floor_is_passed()
+    {
+        User::factory()->count(30)->create();
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('stats.photographers', 30));
+    }
+
+    // -- the countdown --------------------------------------------------------
+
+    /**
+     * Two deadlines, and the page needs both: tonight's upload window is what
+     * creates any urgency, the calendar window runs for weeks.
+     */
+    public function test_the_challenge_carries_tonights_deadline_and_the_windows()
+    {
+        UploadCalendar::factory()->create([
+            'starts_on' => CarbonImmutable::now()->subDay(),
+            'ends_on' => CarbonImmutable::now()->addDays(20),
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(function ($page) {
+                $challenge = $page->toArray()['props']['challenge'];
+
+                $this->assertSame(
+                    CarbonImmutable::now()->endOfDay()->toIso8601String(),
+                    $challenge['closes_at'],
+                );
+                $this->assertTrue($challenge['window_ends_at'] > $challenge['closes_at']);
+            });
+    }
+
+    public function test_it_counts_todays_uploaders()
+    {
+        UploadCalendar::factory()->create([
+            'starts_on' => CarbonImmutable::now()->subDay(),
+            'ends_on' => CarbonImmutable::now()->addDay(),
+        ]);
+
+        PhotoUpload::factory()->count(2)->create(['uploaded_on' => CarbonImmutable::now()]);
+        PhotoUpload::factory()->create(['uploaded_on' => CarbonImmutable::now()->subDays(3)]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('challenge.uploaders_today', 2));
     }
 
     /**
