@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\ExhibitionStatus;
+use App\Enums\SelectionMode;
 use App\Support\Admin\ExhibitionSettings;
 use Carbon\CarbonImmutable;
 use Database\Factories\ExhibitionFactory;
@@ -34,6 +35,8 @@ use Spatie\Sluggable\SlugOptions;
  * @property CarbonImmutable $submission_end_at
  * @property ExhibitionStatus $status
  * @property int|null $max_drafts_per_user
+ * @property SelectionMode $selection_mode
+ * @property int $selection_value
  *
  * Populated only by the withCount() calls in the listings -- declared so the
  * views and controllers that read them are type-checked rather than guessed at.
@@ -59,6 +62,8 @@ class Exhibition extends Model implements HasMedia
         'submission_end_at',
         'status',
         'max_drafts_per_user',
+        'selection_mode',
+        'selection_value',
     ];
 
     /**
@@ -71,6 +76,8 @@ class Exhibition extends Model implements HasMedia
             'submission_end_at' => 'immutable_datetime',
             'status' => ExhibitionStatus::class,
             'max_drafts_per_user' => 'integer',
+            'selection_mode' => SelectionMode::class,
+            'selection_value' => 'integer',
         ];
     }
 
@@ -145,6 +152,16 @@ class Exhibition extends Model implements HasMedia
     public function submissions(): HasMany
     {
         return $this->hasMany(ExhibitionSubmission::class);
+    }
+
+    /**
+     * What judges score entries on here, in display order.
+     *
+     * @return HasMany<JudgingCriterion, $this>
+     */
+    public function judgingCriteria(): HasMany
+    {
+        return $this->hasMany(JudgingCriterion::class)->orderBy('position')->orderBy('id');
     }
 
     // -- the rules ----------------------------------------------------------

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -30,6 +31,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property string|null $caption
  * @property SubmissionStatus $status
  * @property CarbonImmutable|null $submitted_at
+ * @property CarbonImmutable|null $selected_at
  */
 class ExhibitionSubmission extends Model implements HasMedia
 {
@@ -46,6 +48,7 @@ class ExhibitionSubmission extends Model implements HasMedia
         'caption',
         'status',
         'submitted_at',
+        'selected_at',
     ];
 
     /**
@@ -56,6 +59,7 @@ class ExhibitionSubmission extends Model implements HasMedia
         return [
             'status' => SubmissionStatus::class,
             'submitted_at' => 'immutable_datetime',
+            'selected_at' => 'immutable_datetime',
         ];
     }
 
@@ -116,6 +120,30 @@ class ExhibitionSubmission extends Model implements HasMedia
     public function isDraft(): bool
     {
         return $this->status === SubmissionStatus::Draft;
+    }
+
+    public function isSelected(): bool
+    {
+        return $this->selected_at !== null;
+    }
+
+    /**
+     * Every mark this entry has been given.
+     *
+     * @return HasMany<JudgeScore, $this>
+     */
+    public function judgeScores(): HasMany
+    {
+        return $this->hasMany(JudgeScore::class, 'exhibition_submission_id');
+    }
+
+    /**
+     * @param  Builder<ExhibitionSubmission>  $query
+     * @return Builder<ExhibitionSubmission>
+     */
+    public function scopeSelected(Builder $query): Builder
+    {
+        return $query->whereNotNull('selected_at');
     }
 
     /**

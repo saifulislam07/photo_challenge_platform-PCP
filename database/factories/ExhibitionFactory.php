@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Enums\ExhibitionStatus;
+use App\Enums\SelectionMode;
 use App\Models\Exhibition;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -32,6 +33,8 @@ class ExhibitionFactory extends Factory
             'submission_end_at' => CarbonImmutable::now()->addDays(7),
             'status' => ExhibitionStatus::Active,
             'max_drafts_per_user' => null,
+            'selection_mode' => SelectionMode::Fixed,
+            'selection_value' => 10,
         ];
     }
 
@@ -66,6 +69,28 @@ class ExhibitionFactory extends Factory
             'status' => ExhibitionStatus::Closed,
             'submission_start_at' => CarbonImmutable::now()->subDays(30),
             'submission_end_at' => CarbonImmutable::now()->subDays(10),
+        ]);
+    }
+
+    /**
+     * Take a fixed number of entries.
+     */
+    public function taking(int $count): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'selection_mode' => SelectionMode::Fixed,
+            'selection_value' => $count,
+        ]);
+    }
+
+    /**
+     * Take a percentage of the judged entries.
+     */
+    public function takingPercent(int $percent): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'selection_mode' => SelectionMode::Percentage,
+            'selection_value' => $percent,
         ]);
     }
 

@@ -25,8 +25,8 @@ class RolePermissionSeederTest extends AdminTestCase
         $this->assertSame(
             [
                 'activity-log.view', 'backups.manage', 'contact-messages.delete', 'contact-messages.manage', 'contact-messages.view',
-                'dashboard.view', 'exhibitions.manage', 'horizon.view', 'leaderboard.manage', 'media.manage',
-                'menus.manage', 'pages.create', 'pages.delete', 'pages.update',
+                'dashboard.view', 'exhibitions.manage', 'exhibitions.select', 'horizon.view',
+                'judging.score', 'leaderboard.manage', 'media.manage', 'menus.manage', 'pages.create', 'pages.delete', 'pages.update',
                 'pages.view', 'permissions.manage', 'roles.manage', 'settings.integrations.manage', 'settings.manage',
                 'upload-calendars.manage', 'users.create', 'users.delete', 'users.update', 'users.view',
             ],
@@ -81,7 +81,7 @@ class RolePermissionSeederTest extends AdminTestCase
                 'settings.integrations.manage', 'settings.manage', 'pages.view', 'pages.create', 'pages.update',
                 'pages.delete', 'media.manage', 'contact-messages.view', 'contact-messages.manage', 'contact-messages.delete',
                 'activity-log.view', 'backups.manage', 'horizon.view', 'upload-calendars.manage',
-                'leaderboard.manage', 'exhibitions.manage',
+                'leaderboard.manage', 'exhibitions.manage', 'exhibitions.select', 'judging.score',
             ],
             $admin->permissions->pluck('name')->all(),
         );
@@ -104,13 +104,15 @@ class RolePermissionSeederTest extends AdminTestCase
         $this->assertFalse($editor->hasPermissionTo('upload-calendars.manage'));
         $this->assertFalse($editor->hasPermissionTo('leaderboard.manage'));
         $this->assertFalse($editor->hasPermissionTo('exhibitions.manage'));
+        $this->assertFalse($editor->hasPermissionTo('exhibitions.select'));
+        $this->assertFalse($editor->hasPermissionTo('judging.score'));
     }
 
     public function test_it_seeds_the_menus_table_matching_the_config_driven_menu()
     {
         $this->runRoleSeeder();
 
-        $this->assertSame(17, Menu::query()->count());
+        $this->assertSame(18, Menu::query()->count());
 
         $settings = Menu::query()->where('label', 'Settings')->firstOrFail();
         $this->assertNull($settings->parent_id);
@@ -124,8 +126,8 @@ class RolePermissionSeederTest extends AdminTestCase
         $this->runRoleSeeder();
         $this->runRoleSeeder();
 
-        $this->assertSame(24, Permission::query()->count());
+        $this->assertSame(26, Permission::query()->count());
         $this->assertSame(5, Role::query()->count());
-        $this->assertSame(17, Menu::query()->count());
+        $this->assertSame(18, Menu::query()->count());
     }
 }

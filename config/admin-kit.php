@@ -316,6 +316,14 @@ return [
                 'permission' => 'exhibitions.manage',
             ],
             [
+                // The one item a `judge` sees -- their role holds
+                // judging.score and nothing else.
+                'label' => 'Judging',
+                'icon' => 'star',
+                'route' => 'admin.judging.index',
+                'permission' => 'judging.score',
+            ],
+            [
                 'label' => 'Leaderboard',
                 'icon' => 'trophy',
                 'route' => 'admin.leaderboard.index',

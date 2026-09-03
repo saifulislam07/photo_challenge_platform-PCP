@@ -52,7 +52,9 @@
             'key' => 'actions',
             'label' => '',
             'align' => 'right',
-            'format' => fn ($exhibition) => '<a class="nk-btn nk-btn--sm" href="'.e(route('admin.exhibitions.edit', $exhibition)).'">'.e(__('Edit')).'</a>',
+            'format' => fn ($exhibition) => '<a class="nk-btn nk-btn--sm" href="'.e(route('admin.exhibitions.edit', $exhibition)).'">'.e(__('Edit')).'</a>'
+                .' <a class="nk-btn nk-btn--sm" href="'.e(route('admin.exhibitions.criteria.index', $exhibition)).'">'.e(__('Criteria')).'</a>'
+                .' <a class="nk-btn nk-btn--sm" href="'.e(route('admin.exhibitions.selection.show', $exhibition)).'">'.e(__('Selection')).'</a>',
         ],
     ];
 @endphp

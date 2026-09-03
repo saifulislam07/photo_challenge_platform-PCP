@@ -11,6 +11,9 @@ use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ExhibitionController;
+use App\Http\Controllers\Admin\ExhibitionSelectionController;
+use App\Http\Controllers\Admin\JudgingController;
+use App\Http\Controllers\Admin\JudgingCriterionController;
 use App\Http\Controllers\Admin\LeaderboardController as AdminLeaderboardController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\MenuController;
@@ -196,11 +199,45 @@ Route::prefix((string) config('admin-kit.route.prefix'))
                     Route::post('leaderboard/recalculate', [AdminLeaderboardController::class, 'recalculate'])->name('leaderboard.recalculate');
                 });
 
-                // Curated exhibitions (Phase 5).
+                // Curated exhibitions (Phase 5) and their judging setup.
                 Route::middleware('checkpermission:exhibitions.manage')->group(function (): void {
                     Route::resource('exhibitions', ExhibitionController::class)
                         ->except(['show']);
+
+                    // Criteria are nested because one means nothing without the
+                    // exhibition it belongs to.
+                    Route::prefix('exhibitions/{exhibition}/criteria')
+                        ->name('exhibitions.criteria.')
+                        ->group(function (): void {
+                            Route::get('/', [JudgingCriterionController::class, 'index'])->name('index');
+                            Route::post('/', [JudgingCriterionController::class, 'store'])->name('store');
+                            Route::put('{criterion}', [JudgingCriterionController::class, 'update'])->name('update');
+                            Route::delete('{criterion}', [JudgingCriterionController::class, 'destroy'])->name('destroy');
+                        });
                 });
+
+                // The ranking and the button that picks winners (Phase 6).
+                // A separate permission from judging.score: judges mark work
+                // without seeing how it compares.
+                Route::middleware('checkpermission:exhibitions.select')
+                    ->prefix('exhibitions/{exhibition}/selection')
+                    ->name('exhibitions.selection.')
+                    ->group(function (): void {
+                        Route::get('/', [ExhibitionSelectionController::class, 'show'])->name('show');
+                        Route::put('/', [ExhibitionSelectionController::class, 'update'])->name('update');
+                        Route::post('run', [ExhibitionSelectionController::class, 'run'])->name('run');
+                    });
+
+                // The judging panel (Phase 6) -- what the `judge` role reaches.
+                Route::middleware('checkpermission:judging.score')
+                    ->prefix('judging')
+                    ->name('judging.')
+                    ->group(function (): void {
+                        Route::get('/', [JudgingController::class, 'index'])->name('index');
+                        Route::get('{exhibition}', [JudgingController::class, 'show'])->name('show');
+                        Route::get('{exhibition}/{submission}', [JudgingController::class, 'score'])->name('score');
+                        Route::post('{exhibition}/{submission}', [JudgingController::class, 'storeScore'])->name('score.store');
+                    });
 
                 // The daily challenge's schedule (Phase 3). Members can only
                 // upload on days an active period covers.

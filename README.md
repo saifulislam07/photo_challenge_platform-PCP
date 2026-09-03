@@ -438,6 +438,81 @@ API (Phase 14) will call into — the controller only turns its exceptions into
 form errors. The draft count is taken inside a transaction with a row lock, so
 two requests arriving together cannot both claim the last free slot.
 
+### Judging and selection
+
+Judges score entries on per-exhibition criteria; the admin runs a selection that
+takes the top entries and pays their photographers a bonus.
+
+**Nothing is stored.** A submission's score is always derived from its
+`judge_scores` rows, so a judge changing one mark cannot leave a stale figure
+behind, and any number on screen can be opened up and explained.
+
+Two things the arithmetic has to get right:
+
+1. **Criteria are normalised before they are combined.** Scales differ by design
+   — Composition out of 10, Story out of 5 — and 5/5 is a perfect mark where
+   5/10 is a middling one. Each mark becomes a fraction of its own maximum
+   first. `weight` then shifts the balance between criteria; with equal weights
+   the weighted mean degenerates to a plain average.
+2. **Judges are averaged last.** A judge's score is the weighted mean of the
+   criteria *they* marked; the submission's score is the plain mean of the
+   judges. Flattening every (judge, criterion) pair into one average instead
+   would quietly give a judge who marked three criteria more say than one who
+   marked two.
+
+#### A worked example
+
+Composition (out of 10, weight 2) and Story (out of 5, weight 1), three judges:
+
+| Entry            | Farah  | Kabir  | Rumi   |
+| ---------------- | ------ | ------ | ------ |
+| Rain on glass    | 9 / 4  | 8 / 5  | 9 / 4  |
+| Empty platform   | 7 / 5  | 7 / 4  | 6 / 5  |
+| Neon puddle      | 10 / 2 | 9 / 3  | 9 / 2  |
+
+Farah on *Rain on glass*: Composition 9/10 = 90%, Story 4/5 = 80%, weighted
+`(90×2 + 80×1) / 3` = **86.7%**. Doing that for every judge and averaging:
+
+| # | Entry          | Score  |
+| - | -------------- | ------ |
+| 1 | Rain on glass  | 86.7%  |
+| 2 | Neon puddle    | 77.8%  |
+| 3 | Empty platform | 75.6%  |
+
+Note that *Neon puddle* has the highest raw Composition marks and still loses to
+*Rain on glass* — its Story scores are weak, and normalising is what lets those
+two scales be compared at all.
+
+#### Selection
+
+An exhibition takes either a fixed number or a percentage of the judged field
+(rounded up). Ties go to whoever submitted first, the same rule the leaderboard
+uses — without a total order, re-running could return a different set from
+identical data.
+
+**Unjudged entries are not ranked last; they are not ranked at all.** Placing
+them at the bottom would make them selectable the moment there were fewer judged
+entries than slots.
+
+Selection is re-runnable. A later run can *shrink* the set — an exhibition whose
+intake was reduced must stop showing the entries it dropped — but points already
+awarded are deliberately not clawed back: a member was told they had been
+selected, and taking that away silently is worse than an occasional overpayment
+an admin can correct. `AwardExhibitionSelectionBonus` goes through
+`PointCalculationService`, whose deduplication means a re-run pays nobody twice.
+
+#### Who sees what
+
+| Permission           | Held by         | Grants                                  |
+| -------------------- | --------------- | --------------------------------------- |
+| `judging.score`      | judge, admin    | The judging panel: score entries        |
+| `exhibitions.select` | admin           | The ranking, the intake, the run button |
+
+A judge's sidebar has exactly one item on it, filtered by the same
+permission-driven menu as everything else. They cannot reach the selection
+screen: marking work and deciding what wins are different jobs, and a judge who
+could see the running ranking would be judging against it.
+
 ### Settings
 
 Key/value rows in `settings`, cached, read through the global `setting()`
@@ -501,7 +576,7 @@ The platform is built in phases; see
 | 3     | Daily photo upload & points engine    | ✅     |
 | 4     | Leaderboard                           | ✅     |
 | 5     | Exhibition / event system             | ✅     |
-| 6     | Judging panel                         |        |
+| 6     | Judging panel                         | ✅     |
 | 7     | Exhibition gallery & archive          |        |
 | 8     | Community features                    |        |
 | 9     | Notifications                         |        |

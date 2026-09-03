@@ -57,6 +57,8 @@ class RolePermissionSeeder extends Seeder
         'upload-calendars.manage',
         'leaderboard.manage',
         'exhibitions.manage',
+        'exhibitions.select',
+        'judging.score',
     ];
 
     public function run(): void
@@ -95,6 +97,8 @@ class RolePermissionSeeder extends Seeder
             'upload-calendars.manage',
             'leaderboard.manage',
             'exhibitions.manage',
+            'exhibitions.select',
+            'judging.score',
         ]);
 
         // Editor manages content (can write and publish pages, and needs
@@ -117,8 +121,16 @@ class RolePermissionSeeder extends Seeder
         // panel to do it, but nothing else in it. The judging permissions
         // themselves arrive with the feature; the role exists from Phase 1 so
         // an admin can hand it out before then.
+        // A judge reaches the panel and nothing else. The menu is filtered by
+        // the same permissions (config/admin-kit.php), so signing in as a judge
+        // shows a sidebar with one item on it.
+        //
+        // Deliberately without 'exhibitions.select': marking work and deciding
+        // what wins are different jobs, and a judge who could see the running
+        // ranking would be judging against it.
         Role::findOrCreate(self::ROLE_JUDGE, $guard)->syncPermissions([
             'dashboard.view',
+            'judging.score',
         ]);
 
         // Every registered member. Deliberately carries no permissions: it
@@ -173,16 +185,21 @@ class RolePermissionSeeder extends Seeder
         ]);
 
         Menu::query()->create([
+            'label' => 'Judging', 'icon' => 'star', 'route' => 'admin.judging.index',
+            'order' => 7, 'permission_name' => 'judging.score',
+        ]);
+
+        Menu::query()->create([
             'label' => 'Leaderboard', 'icon' => 'trophy', 'route' => 'admin.leaderboard.index',
-            'order' => 7, 'permission_name' => 'leaderboard.manage',
+            'order' => 8, 'permission_name' => 'leaderboard.manage',
         ]);
 
         Menu::query()->create([
             'label' => 'Backups', 'icon' => 'database', 'route' => 'admin.backups.index',
-            'order' => 8, 'permission_name' => 'backups.manage',
+            'order' => 9, 'permission_name' => 'backups.manage',
         ]);
 
-        $settings = Menu::query()->create(['label' => 'Settings', 'icon' => 'settings', 'order' => 9]);
+        $settings = Menu::query()->create(['label' => 'Settings', 'icon' => 'settings', 'order' => 10]);
 
         $children = [
             ['label' => 'General', 'route' => 'admin.settings.edit', 'permission_name' => 'settings.manage'],
