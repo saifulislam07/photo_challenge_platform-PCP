@@ -9,7 +9,9 @@ use App\Http\Controllers\ExhibitionController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeaderboardController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PhotographerController;
+use App\Http\Controllers\Settings\NotificationPreferenceController;
 use Illuminate\Support\Facades\Route;
 
 // The front page, assembled from live platform data -- see HomeController.
@@ -77,6 +79,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('challenge.store');
 
     Route::get('points', [ChallengeController::class, 'points'])->name('challenge.points');
+
+    // Notifications (Phase 9). Reading the list does not mark anything read --
+    // an inbox that empties itself the moment you glance at it loses things.
+    Route::get('settings/notifications', [NotificationPreferenceController::class, 'edit'])
+        ->name('notification-preferences.edit');
+    Route::patch('settings/notifications', [NotificationPreferenceController::class, 'update'])
+        ->name('notification-preferences.update');
+
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/read-all', [NotificationController::class, 'readAll'])
+        ->name('notifications.read-all');
+    Route::post('notifications/{notification}', [NotificationController::class, 'read'])
+        ->name('notifications.read');
 
     // Community actions (Phase 8). All redirect back: these are things you do
     // while looking at something else.

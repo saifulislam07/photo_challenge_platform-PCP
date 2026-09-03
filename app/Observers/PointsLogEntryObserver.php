@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Observers;
 
+use App\Enums\PointsReason;
 use App\Models\PointsLogEntry;
+use App\Notifications\Member\PointsUpdated;
 use App\Services\LeaderboardService;
 
 /**
@@ -26,6 +28,25 @@ class PointsLogEntryObserver
     public function created(PointsLogEntry $entry): void
     {
         $this->invalidate($entry);
+        $this->announce($entry);
+    }
+
+    /**
+     * Tell the member, unless the entry is the expected result of something
+     * they did a second ago.
+     *
+     * A daily upload moves points every single day by design, and the upload
+     * page has already said "+10 points" by the time this runs. Notifying for
+     * it would put a permanent unread badge on a platform where the badge is
+     * supposed to mean something happened.
+     */
+    private function announce(PointsLogEntry $entry): void
+    {
+        if ($entry->reason === PointsReason::DailyUpload) {
+            return;
+        }
+
+        $entry->user?->notify(new PointsUpdated($entry));
     }
 
     /**

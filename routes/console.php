@@ -71,3 +71,29 @@ Schedule::command('exhibitions:settle-peoples-choice')
     ->dailyAt('01:00')
     ->timezone(config('app.timezone'))
     ->withoutOverlapping();
+
+// Notifications (Phase 9). All three only queue -- they walk the whole
+// membership or the whole leaderboard, and the scheduler must not be holding
+// the minute while they do.
+
+// The evening nudge: late enough that most people who were going to upload
+// already have, early enough to still be actionable before midnight.
+Schedule::command('notifications:daily-reminder')
+    ->dailyAt('20:00')
+    ->timezone(config('app.timezone'))
+    ->withoutOverlapping();
+
+// A day before an exhibition's window shuts, to members still holding a draft.
+Schedule::command('notifications:exhibition-closing')
+    ->dailyAt('10:00')
+    ->timezone(config('app.timezone'))
+    ->withoutOverlapping();
+
+// Rank is relative -- it moves when other people upload -- so this is a daily
+// comparison rather than something hooked to the ledger. Early, so the
+// standing it reports is yesterday's settled one rather than a board still
+// moving under it.
+Schedule::command('notifications:rank-changes')
+    ->dailyAt('02:00')
+    ->timezone(config('app.timezone'))
+    ->withoutOverlapping();

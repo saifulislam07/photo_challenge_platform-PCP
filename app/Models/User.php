@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Admin\UserStatus;
+use App\Support\NotificationSettings;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -38,6 +39,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $password
  * @property UserStatus $status
  * @property bool $shares_daily_photos
+ * @property array<string, mixed>|null $notification_preferences
+ * @property int|null $last_seen_rank
  * @property int|null $avatar_media_id
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
@@ -96,6 +99,8 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail, Passkey
             'longest_streak' => 'integer',
             'streak_day' => 'immutable_date',
             'shares_daily_photos' => 'boolean',
+            'notification_preferences' => 'array',
+            'last_seen_rank' => 'integer',
         ];
     }
 
@@ -257,5 +262,31 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail, Passkey
         }
 
         return $this->avatar?->getUrl('thumbnail');
+    }
+
+    /**
+     * Whether this member wants a given notification on a given channel.
+     *
+     * Null preferences mean everything is on -- see NotificationSettings, and
+     * note that an unmentioned type resolves to on rather than off, so adding
+     * a type does not silently exclude every member who saved their settings
+     * before it existed.
+     */
+    public function wantsNotification(string $type, string $channel): bool
+    {
+        return NotificationSettings::resolve($this->notification_preferences)[$type][$channel] ?? false;
+    }
+
+    /**
+     * The channels this member should receive a type on.
+     *
+     * @return list<string>
+     */
+    public function notificationChannels(string $type): array
+    {
+        return array_values(array_filter(
+            NotificationSettings::channelsFor($type),
+            fn (string $channel): bool => $this->wantsNotification($type, $channel),
+        ));
     }
 }

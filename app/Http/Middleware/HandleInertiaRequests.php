@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -51,6 +52,24 @@ class HandleInertiaRequests extends Middleware
                     ...$user->toArray(),
                     'avatar_url' => $user->avatarUrl(),
                 ],
+            ],
+            // Phase 9: the bell. Closures are lazily evaluated by Inertia, so
+            // the count and the preview cost nothing on a partial reload that
+            // did not ask for them -- and nothing at all for a visitor.
+            'notifications' => $user === null ? null : [
+                'unread' => fn (): int => $user->unreadNotifications()->count(),
+                'recent' => fn (): array => $user->notifications()
+                    ->limit(10)
+                    ->get()
+                    ->map(fn (DatabaseNotification $notification): array => [
+                        'id' => $notification->id,
+                        'title' => $notification->data['title'] ?? '',
+                        'body' => $notification->data['body'] ?? '',
+                        'url' => $notification->data['url'] ?? null,
+                        'read' => $notification->read_at !== null,
+                        'created_at' => $notification->created_at?->toIso8601String(),
+                    ])
+                    ->all(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

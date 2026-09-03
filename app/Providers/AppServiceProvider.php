@@ -7,11 +7,14 @@ use App\Events\SubmissionSelected;
 use App\Listeners\Admin\BackupEventSubscriber;
 use App\Listeners\AwardSelectionBadge;
 use App\Listeners\AwardUploadBadges;
+use App\Listeners\NotifyOfSelection;
 use App\Listeners\UpdateStreakOnUpload;
 use App\Models\Admin\ContactMessage;
+use App\Models\Exhibition;
 use App\Models\PointsLogEntry;
 use App\Models\User;
 use App\Observers\Admin\ContactMessageObserver;
+use App\Observers\ExhibitionObserver;
 use App\Observers\PointsLogEntryObserver;
 use App\Support\Admin\DatabaseMenuSource;
 use App\Support\Admin\IntegrationSettings;
@@ -173,6 +176,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(PhotoUploaded::class, UpdateStreakOnUpload::class);
         Event::listen(PhotoUploaded::class, AwardUploadBadges::class);
         Event::listen(SubmissionSelected::class, AwardSelectionBadge::class);
+        Event::listen(SubmissionSelected::class, NotifyOfSelection::class);
 
         // Phase 4: the leaderboard is derived from points_log, so a cached
         // page is only valid until the ledger changes. Registered here rather
@@ -180,6 +184,10 @@ class AppServiceProvider extends ServiceProvider
         // looks at the board expects to see the points they were just told
         // they earned.
         PointsLogEntry::observe(PointsLogEntryObserver::class);
+
+        // Phase 9: announces an exhibition the moment its status becomes
+        // active, which exhibitions:sync-statuses is what usually does.
+        Exhibition::observe(ExhibitionObserver::class);
 
         // Phase 17: notify every admin (User::admins()) when a visitor
         // submits the public contact form. See ContactMessageObserver's
