@@ -1,12 +1,8 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
+import DailyUploadForm from '@/components/DailyUploadForm.vue';
 import Heading from '@/components/Heading.vue';
-import InputError from '@/components/InputError.vue';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { store, today as todayRoute } from '@/routes/challenge';
+import { today as todayRoute } from '@/routes/challenge';
 
 type Window = {
     title: string;
@@ -95,44 +91,7 @@ defineOptions({
                 </p>
             </div>
 
-            <Form
-                v-else
-                v-bind="store.form()"
-                class="flex flex-col gap-6"
-                v-slot="{ errors, processing }"
-            >
-                <div class="grid gap-2">
-                    <Label for="photo">Your photo</Label>
-                    <Input
-                        id="photo"
-                        type="file"
-                        name="photo"
-                        accept="image/jpeg,image/png,image/webp"
-                        required
-                    />
-                    <p class="text-sm text-muted-foreground">
-                        JPEG, PNG or WebP, at least 800×800 pixels, up to 12 MB.
-                    </p>
-                    <InputError class="mt-2" :message="errors.photo" />
-                </div>
-
-                <div class="grid gap-2">
-                    <Label for="caption">Caption</Label>
-                    <Textarea
-                        id="caption"
-                        name="caption"
-                        maxlength="500"
-                        placeholder="Optional — where was it, what were you after?"
-                    />
-                    <InputError class="mt-2" :message="errors.caption" />
-                </div>
-
-                <div class="flex items-center gap-4">
-                    <Button :disabled="processing" data-test="upload-photo">
-                        Upload today's photo
-                    </Button>
-                </div>
-            </Form>
+            <DailyUploadForm v-else />
         </template>
     </div>
 </template>

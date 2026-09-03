@@ -4,6 +4,7 @@ use App\Http\Controllers\AwardController;
 use App\Http\Controllers\ChallengeController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExhibitionController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeaderboardController;
@@ -55,7 +56,7 @@ Route::get('awards/{year?}', [AwardController::class, 'show'])
     ->name('awards');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     // The daily challenge (Phase 3). Behind `verified` with the rest: points
     // and a leaderboard position are worth something, so an unconfirmed
