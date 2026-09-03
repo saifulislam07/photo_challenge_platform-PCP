@@ -7,12 +7,15 @@ use App\Http\Middleware\CheckMaintenanceMode;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Support\Admin\AdminKitRoutes;
+use App\Support\ErrorPages;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     // Off, matching this codebase's explicit-registration convention
@@ -92,4 +95,41 @@ return Application::configure(basePath: dirname(__DIR__))
         // Branded error pages for the admin panel only -- see the renderer,
         // which returns null for every non-admin request.
         $exceptions->render(new AdminExceptionRenderer);
+
+        // ...and Inertia-rendered ones for the public site, so a 404 keeps the
+        // navigation, the theme and the way back rather than dropping somebody
+        // onto a bare Symfony page with no exit.
+        $exceptions->respond(function (Response $response, Throwable $e, Request $request): Response {
+            $status = $response->getStatusCode();
+
+            // The admin renderer has already had its turn, JSON clients want
+            // JSON, and a stack trace in local development is worth far more
+            // than a tidy screen over the top of it.
+            $copy = ErrorPages::for($status);
+
+            if (AdminKitRoutes::isAdminRequest($request)
+                || $request->expectsJson()
+                || ($copy === null && $status !== 419)
+                || ($status >= 500 && config('app.debug'))) {
+                return $response;
+            }
+
+            // 419 is a session that quietly expired in a background tab, not
+            // an error the reader caused. Sending them back to the form with
+            // the page refreshed is what they actually want.
+            if ($status === 419) {
+                return back()->with('toast', [
+                    'type' => 'error',
+                    'message' => __('Your session expired. Please try again.'),
+                ]);
+            }
+
+            return Inertia::render('Error', [
+                'status' => $status,
+                'title' => $copy['title'],
+                'message' => $copy['message'],
+            ])
+                ->toResponse($request)
+                ->setStatusCode($status);
+        });
     })->create();

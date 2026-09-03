@@ -2,6 +2,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Award, Heart, MessageCircle, Users, Vote } from '@lucide/vue';
 import { computed, reactive, ref } from 'vue';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import Lightbox from '@/components/Lightbox.vue';
 import { Button } from '@/components/ui/button';
@@ -148,18 +149,12 @@ const lightboxAt = ref<number | null>(null);
             it while voting is open.
         </p>
 
-        <div
+        <EmptyState
             v-if="entries.length === 0"
-            class="rounded-xl border border-sidebar-border/70 p-6 text-sm text-muted-foreground dark:border-sidebar-border"
-        >
-            No work has been selected for this exhibition yet.
-            <Link
-                :href="show(exhibition.slug).url"
-                class="underline underline-offset-4"
-            >
-                See the brief
-            </Link>
-        </div>
+            message="No work has been selected for this exhibition yet. Judging happens after submissions close."
+            action-label="Read the brief"
+            :action-href="show(exhibition.slug).url"
+        />
 
         <div v-else class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             <figure

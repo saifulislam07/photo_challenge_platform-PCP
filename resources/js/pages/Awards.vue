@@ -68,7 +68,9 @@ const showYear = (year: number) => router.get(awardsRoute(year).url);
                 v-if="awards.length === 0"
                 class="rounded-xl border border-sidebar-border/70 p-6 text-sm text-muted-foreground dark:border-sidebar-border"
             >
-                No prizes have been recorded for {{ year }}.
+                No prizes have been recorded for {{ year }}. The standings
+                beside this list are complete either way — they come from the
+                ledger, not from anybody's decision.
             </div>
 
             <div v-else class="grid gap-4 sm:grid-cols-2">

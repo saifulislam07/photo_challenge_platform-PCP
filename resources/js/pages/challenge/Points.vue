@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
-import { points as pointsRoute } from '@/routes/challenge';
+import { points as pointsRoute, today as todayRoute } from '@/routes/challenge';
 
 type Entry = {
     id: number;
@@ -63,12 +64,12 @@ const formatDate = (iso: string | null) =>
             <p class="text-3xl font-semibold">{{ total_points }}</p>
         </div>
 
-        <div
+        <EmptyState
             v-if="entries.total === 0"
-            class="rounded-xl border border-sidebar-border/70 p-6 text-sm text-muted-foreground dark:border-sidebar-border"
-        >
-            Nothing here yet. Upload today's photo to start earning.
-        </div>
+            message="Nothing here yet. Your first upload writes the first entry, and every entry after it stays on the record."
+            action-label="Upload today's photo"
+            :action-href="todayRoute().url"
+        />
 
         <!-- Wide content scrolls inside its own container so the page body
              never scrolls sideways on a phone. -->

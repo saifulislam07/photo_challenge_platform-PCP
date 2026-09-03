@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,6 +12,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { leaderboard } from '@/routes';
+import { today as challengeToday } from '@/routes/challenge';
 import { show as photographerShow } from '@/routes/photographers';
 
 type Entry = {
@@ -131,13 +133,12 @@ const showPage = (page: number) =>
             <span class="font-semibold">{{ me.points }}</span>
         </div>
 
-        <div
+        <EmptyState
             v-if="entries.total === 0"
-            class="rounded-xl border border-sidebar-border/70 p-6 text-sm text-muted-foreground dark:border-sidebar-border"
-        >
-            No points have been earned
-            {{ scope === 'monthly' ? `in ${monthLabel(month)}` : 'yet' }}.
-        </div>
+            :message="`No points have been earned ${scope === 'monthly' ? `in ${monthLabel(month)}` : 'yet'}. The board fills as soon as people start uploading.`"
+            action-label="Today's challenge"
+            :action-href="challengeToday().url"
+        />
 
         <div v-else class="overflow-x-auto">
             <table class="w-full text-sm">

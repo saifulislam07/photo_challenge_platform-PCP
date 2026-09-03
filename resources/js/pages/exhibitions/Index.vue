@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
+import { today as challengeToday } from '@/routes/challenge';
 import { gallery, index as exhibitionsIndex, show } from '@/routes/exhibitions';
 
 type Exhibition = {
@@ -57,12 +59,12 @@ const formatDate = (iso: string) =>
             description="Curated shows. Submit your best work against the theme."
         />
 
-        <div
+        <EmptyState
             v-if="exhibitions.total === 0"
-            class="rounded-xl border border-sidebar-border/70 p-6 text-sm text-muted-foreground dark:border-sidebar-border"
-        >
-            No exhibitions have been published yet.
-        </div>
+            message="No exhibitions have been published yet. The daily challenge is running in the meantime, and the points you earn there carry over."
+            action-label="Today's challenge"
+            :action-href="challengeToday().url"
+        />
 
         <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Link

@@ -192,7 +192,7 @@ const formatDate = (iso: string) =>
                 >
                     {{
                         is_self
-                            ? 'None of your work has been selected for an exhibition yet.'
+                            ? 'None of your work has been selected for an exhibition yet. Entries are judged after submissions close.'
                             : 'No work selected for an exhibition yet.'
                     }}
                 </div>

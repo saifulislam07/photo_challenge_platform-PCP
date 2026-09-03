@@ -11,7 +11,11 @@ createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
+            // Both stand alone: the front page has its own chrome, and an
+            // error page inside the app shell would be a sidebar wrapped
+            // around a message saying the thing it links to is not there.
             case name === 'Welcome':
+            case name === 'Error':
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;

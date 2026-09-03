@@ -635,6 +635,25 @@ The reactable type comes off the URL and is matched against an **allow-list**,
 not resolved as a class name — otherwise the endpoint becomes a way to touch
 models nobody meant to expose.
 
+#### Error pages
+
+The admin panel and the public site render errors separately.
+`AdminExceptionRenderer` handles admin requests and returns `null` for
+everything else; a `respond()` callback in `bootstrap/app.php` then renders the
+public site's through Inertia, so a 404 keeps the navigation, the theme and
+three ways back rather than dropping somebody onto a bare Symfony page.
+
+The copy lives in `App\Support\ErrorPages` rather than in the handler, so it can
+be read and translated as copy. **A status not in that map is left to Laravel**
+— inventing friendly wording for a status nobody has thought about produces a
+page that says nothing.
+
+Two deliberate exceptions. **A 500 in debug mode keeps the stack trace**: a tidy
+screen over the top of it while debugging is actively unhelpful. And **419 is a
+redirect, not a page** — an expired session is a background tab going stale, not
+something the reader did, so they go back to the form with a toast rather than
+to a screen about token mismatches.
+
 #### Where the community shows up
 
 The exhibition gallery carries the interaction. **Counts render for everybody;
