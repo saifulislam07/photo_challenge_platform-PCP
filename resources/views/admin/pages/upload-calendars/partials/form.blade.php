@@ -14,6 +14,21 @@
     autofocus
 />
 
+<x-admin::form.input
+    name="theme"
+    :label="__('Theme')"
+    :value="old('theme', $calendar?->theme)"
+    :hint="__('What members are asked to shoot, e.g. 'Shadow and light'. Leave blank to show the title instead.')"
+/>
+
+<x-admin::form.textarea
+    name="theme_description"
+    :label="__('About the theme')"
+    :value="old('theme_description', $calendar?->theme_description)"
+    :hint="__('Optional. A sentence or two of direction, shown under the theme on the challenge page.')"
+    rows="3"
+/>
+
 <div class="nk-form__row">
     <x-admin::form.input
         type="date"

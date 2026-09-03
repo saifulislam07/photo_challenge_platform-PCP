@@ -103,7 +103,11 @@ class HomeController extends Controller
         $user = $request->user();
 
         return [
-            'title' => $calendar->title,
+            // The theme is what a member is asked to shoot; the title is the
+            // admin's own label for the period. Falling back keeps periods
+            // created before themes existed from rendering a blank heading.
+            'title' => $calendar->theme ?? $calendar->title,
+            'theme_description' => $calendar->theme_description,
             'points_per_upload' => $this->points->uploadValue($calendar),
             'ends_on' => $calendar->ends_on->toDateString(),
             // Two different deadlines, and the page needs both. Today's upload

@@ -6,6 +6,7 @@ import {
     Camera,
     FolderGit2,
     Frame,
+    Images,
     LayoutGrid,
     Medal,
     Trophy,
@@ -23,7 +24,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { awards, dashboard, leaderboard } from '@/routes';
+import { awards, dashboard, feed, leaderboard } from '@/routes';
 import {
     points as challengePoints,
     today as challengeToday,
@@ -46,6 +47,11 @@ const mainNavItems: NavItem[] = [
         title: 'Points',
         href: challengePoints(),
         icon: Trophy,
+    },
+    {
+        title: 'Today',
+        href: feed(),
+        icon: Images,
     },
     {
         title: 'Leaderboard',

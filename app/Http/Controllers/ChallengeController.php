@@ -51,6 +51,10 @@ class ChallengeController extends Controller
             'today' => $today->toDateString(),
             'window' => $calendar === null ? null : [
                 'title' => $calendar->title,
+                // Null when the period predates themes; the page then leads
+                // with the title rather than an empty heading.
+                'theme' => $calendar->theme,
+                'theme_description' => $calendar->theme_description,
                 'ends_on' => $calendar->ends_on->toDateString(),
                 'points_per_upload' => $this->points->uploadValue($calendar),
                 'missed_penalty' => $this->points->missedPenalty($calendar),

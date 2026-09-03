@@ -17,6 +17,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import {
     awards as awardsRoute,
     dashboard,
+    feed,
     leaderboard,
     login,
     register,
@@ -30,7 +31,9 @@ import {
 import { show as photographerShow } from '@/routes/photographers';
 
 type Challenge = {
+    /** The theme, falling back to the period's title. */
     title: string;
+    theme_description: string | null;
     points_per_upload: number;
     ends_on: string;
     /** Midnight tonight: the deadline that actually creates urgency. */
@@ -179,6 +182,12 @@ const howItWorks = [
                     </span>
 
                     <nav class="flex items-center gap-1">
+                        <Link
+                            :href="feed().url"
+                            class="hidden rounded-md px-3 py-1.5 text-sm hover:bg-muted sm:block"
+                        >
+                            Today
+                        </Link>
                         <Link
                             :href="exhibitionsIndex().url"
                             class="hidden rounded-md px-3 py-1.5 text-sm hover:bg-muted sm:block"
@@ -394,9 +403,15 @@ const howItWorks = [
                 >
                     <div class="flex flex-col">
                         <p class="text-sm text-muted-foreground">
-                            Today's challenge
+                            Today's theme
                         </p>
                         <p class="text-lg font-medium">{{ challenge.title }}</p>
+                        <p
+                            v-if="challenge.theme_description"
+                            class="mt-1 max-w-md text-sm text-muted-foreground"
+                        >
+                            {{ challenge.theme_description }}
+                        </p>
                     </div>
 
                     <div class="flex flex-col">
@@ -707,6 +722,12 @@ const howItWorks = [
                             class="underline-offset-4 hover:underline"
                         >
                             Challenge
+                        </Link>
+                        <Link
+                            :href="feed().url"
+                            class="underline-offset-4 hover:underline"
+                        >
+                            Today
                         </Link>
                         <Link
                             :href="exhibitionsIndex().url"

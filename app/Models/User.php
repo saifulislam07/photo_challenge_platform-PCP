@@ -37,6 +37,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property UserStatus $status
+ * @property bool $shares_daily_photos
  * @property int|null $avatar_media_id
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
@@ -45,7 +46,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'bio', 'password', 'status', 'avatar_media_id'])]
+#[Fillable(['name', 'email', 'bio', 'shares_daily_photos', 'password', 'status', 'avatar_media_id'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 /**
  * Implements MustVerifyEmail so the `verified` middleware actually bites: it
@@ -94,6 +95,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail, Passkey
             'current_streak' => 'integer',
             'longest_streak' => 'integer',
             'streak_day' => 'immutable_date',
+            'shares_daily_photos' => 'boolean',
         ];
     }
 

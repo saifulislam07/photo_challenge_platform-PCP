@@ -69,12 +69,17 @@ class HomePageTest extends TestCase
 
     public function test_it_shows_the_open_challenge()
     {
-        UploadCalendar::factory()->worth(15)->create(['title' => 'September Daily']);
+        UploadCalendar::factory()->worth(15)->create([
+            'title' => 'September Daily',
+            // The theme is what the page leads with; the title is the admin's
+            // own label for the period.
+            'theme' => 'Shadow and light',
+        ]);
 
         $this->get('/')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->where('challenge.title', 'September Daily')
+                ->where('challenge.title', 'Shadow and light')
                 ->where('challenge.points_per_upload', 15));
     }
 

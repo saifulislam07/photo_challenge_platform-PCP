@@ -38,6 +38,13 @@ type Badge = {
     awarded_at: string;
 };
 
+type RecentUpload = {
+    id: number;
+    caption: string | null;
+    photo_url: string | null;
+    uploaded_on: string;
+};
+
 type SelectedWork = {
     id: number;
     caption: string | null;
@@ -50,6 +57,9 @@ const props = defineProps<{
     photographer: Photographer;
     badges: Badge[];
     selected: SelectedWork[];
+    recent: RecentUpload[];
+    /** False means they opted out, which is not the same as having none. */
+    shares_daily_photos: boolean;
     /** null for a visitor, and for the member looking at their own page. */
     is_following: boolean | null;
     is_self: boolean;
@@ -178,6 +188,49 @@ const formatDate = (iso: string) =>
                                 ? `${badge.description} — earned ${formatDate(badge.awarded_at)}`
                                 : `Earned ${formatDate(badge.awarded_at)}`
                         "
+                    />
+                </div>
+            </section>
+
+            <!-- Daily work ----------------------------------------------------
+             Separated from the exhibited work rather than mixed in: these
+             are the everyday frames, and putting them beside selected work
+             would flatten the distinction the platform is built on. -->
+            <section class="flex flex-col gap-3">
+                <SectionHeading title="Recent photographs" />
+
+                <div
+                    v-if="!shares_daily_photos"
+                    class="rounded-xl border border-sidebar-border/70 p-6 text-sm text-muted-foreground dark:border-sidebar-border"
+                >
+                    <!-- A choice, not an absence. Saying "nothing uploaded yet"
+                     here would misrepresent somebody else's work. -->
+                    {{
+                        is_self
+                            ? 'Your daily photographs are hidden. You can change that in your profile settings.'
+                            : 'This photographer keeps their daily photographs private.'
+                    }}
+                </div>
+
+                <div
+                    v-else-if="recent.length === 0"
+                    class="rounded-xl border border-sidebar-border/70 p-6 text-sm text-muted-foreground dark:border-sidebar-border"
+                >
+                    {{
+                        is_self
+                            ? "You haven't uploaded a daily photograph yet."
+                            : 'No daily photographs yet.'
+                    }}
+                </div>
+
+                <div v-else class="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+                    <img
+                        v-for="upload in recent"
+                        :key="upload.id"
+                        :src="upload.photo_url ?? undefined"
+                        :alt="upload.caption ?? 'Daily photograph'"
+                        loading="lazy"
+                        class="aspect-square w-full rounded-xl object-cover"
                     />
                 </div>
             </section>

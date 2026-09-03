@@ -23,6 +23,7 @@ class ProfileController extends Controller
         return Inertia::render('settings/Profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            'sharesDailyPhotos' => $request->user()->shares_daily_photos,
         ]);
     }
 
@@ -33,7 +34,13 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        $user->fill($request->safe()->except('avatar'));
+        $user->fill($request->safe()->except(['avatar', 'shares_daily_photos']));
+
+        // An unticked checkbox is absent from the payload rather than false,
+        // so a missing key here means "off". Read straight off the request:
+        // fill() would leave the flag at whatever it already was, and the one
+        // control a member uses to stop being seen must not fail silently.
+        $user->shares_daily_photos = $request->boolean('shares_daily_photos');
 
         if ($user->isDirty('email')) {
             // Changing the address un-verifies the account: the new inbox has

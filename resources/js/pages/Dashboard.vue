@@ -20,7 +20,9 @@ import {
 } from '@/routes/exhibitions';
 
 type Window = {
+    /** The theme, falling back to the period's title. */
     title: string;
+    theme_description: string | null;
     points_per_upload: number;
     missed_penalty: number;
     closes_at: string;
@@ -92,13 +94,23 @@ const formatDate = (iso: string) =>
         <section class="flex flex-col gap-4">
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <h1 class="text-2xl font-semibold">Today's challenge</h1>
-                    <p v-if="window" class="text-sm text-muted-foreground">
-                        {{ window.title }} &middot; +{{
-                            window.points_per_upload
+                    <!-- The theme leads, not the word "challenge": a member
+                         who already knows where they are needs the brief,
+                         not the label. -->
+                    <h1 class="text-2xl font-semibold">
+                        {{ window ? window.title : "Today's challenge" }}
+                    </h1>
+                    <p
+                        v-if="window?.theme_description"
+                        class="mt-1 max-w-xl text-muted-foreground"
+                    >
+                        {{ window.theme_description }}
+                    </p>
+                    <p v-if="window" class="mt-1 text-sm text-muted-foreground">
+                        +{{ window.points_per_upload }} for uploading, −{{
+                            window.missed_penalty
                         }}
-                        for uploading, −{{ window.missed_penalty }} for missing
-                        the day
+                        for missing the day
                     </p>
                 </div>
 

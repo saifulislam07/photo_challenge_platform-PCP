@@ -10,6 +10,9 @@ import { today as todayRoute } from '@/routes/challenge';
 
 type Window = {
     title: string;
+    /** Null on a period created before themes existed. */
+    theme: string | null;
+    theme_description: string | null;
     ends_on: string;
     points_per_upload: number;
     missed_penalty: number;
@@ -96,13 +99,21 @@ defineOptions({
                 class="rounded-xl border border-sidebar-border/70 p-4 text-sm dark:border-sidebar-border"
             >
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <p class="font-medium">{{ window.title }}</p>
+                    <p class="font-medium">
+                        {{ window.theme ?? window.title }}
+                    </p>
                     <p v-if="!upload" class="font-medium">
                         Closes in
                         <Countdown :to="window.closes_at" />
                     </p>
                 </div>
-                <p class="mt-1 text-muted-foreground">
+                <p
+                    v-if="window.theme_description"
+                    class="mt-2 max-w-xl text-muted-foreground"
+                >
+                    {{ window.theme_description }}
+                </p>
+                <p class="mt-2 text-muted-foreground">
                     Open until {{ window.ends_on }}. An upload is worth
                     {{ window.points_per_upload }} points; missing a day costs
                     {{ window.missed_penalty }}.

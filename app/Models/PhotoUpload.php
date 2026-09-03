@@ -159,4 +159,25 @@ class PhotoUpload extends Model implements HasMedia
     {
         return $query->whereDate('uploaded_on', $date);
     }
+
+    /**
+     * Photos anybody may see.
+     *
+     * The flag lives on the member, so switching it off hides everything they
+     * have ever uploaded rather than only what comes next -- which is what
+     * somebody asking not to be seen means by it.
+     *
+     * counting() is folded in deliberately: a rejected photograph is not
+     * public, and leaving the two scopes to be remembered separately is how a
+     * moderated upload ends up on a feed.
+     *
+     * @param  Builder<PhotoUpload>  $query
+     * @return Builder<PhotoUpload>
+     */
+    public function scopePubliclyVisible(Builder $query): Builder
+    {
+        return $query
+            ->counting()
+            ->whereHas('user', fn (Builder $user) => $user->where('shares_daily_photos', true));
+    }
 }

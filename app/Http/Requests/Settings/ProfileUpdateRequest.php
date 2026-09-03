@@ -21,6 +21,11 @@ class ProfileUpdateRequest extends FormRequest
             ...$this->profileRules($this->user()->id),
             'bio' => $this->bioRules(),
             'avatar' => $this->avatarRules(),
+
+            // A checkbox sends nothing when unticked, so this has to be
+            // present in the payload rather than merely validated: the
+            // controller normalises it below.
+            'shares_daily_photos' => ['sometimes', 'boolean'],
         ];
     }
 }

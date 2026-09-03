@@ -25,6 +25,8 @@ use Spatie\Activitylog\Support\LogOptions;
  *
  * @property int $id
  * @property string $title
+ * @property string|null $theme
+ * @property string|null $theme_description
  * @property CarbonImmutable $starts_on
  * @property CarbonImmutable $ends_on
  * @property int|null $points_per_upload
@@ -40,6 +42,8 @@ class UploadCalendar extends Model
 
     protected $fillable = [
         'title',
+        'theme',
+        'theme_description',
         'starts_on',
         'ends_on',
         'points_per_upload',

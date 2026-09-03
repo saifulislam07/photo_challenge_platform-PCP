@@ -635,6 +635,44 @@ The reactable type comes off the URL and is matched against an **allow-list**,
 not resolved as a class name — otherwise the endpoint becomes a way to touch
 models nobody meant to expose.
 
+#### Challenge themes
+
+A challenge period carries a `theme` and a `theme_description` alongside its
+`title`. **The title is the admin's own label** ("September Daily Challenge");
+**the theme is what members are shown** ("Shadow and light"). One is
+bookkeeping, the other is a reason to pick up a camera, and conflating them
+gave every member-facing page a heading that told them nothing.
+
+Both are nullable, and every page falls back to the title. A period created
+before themes existed has none, and inventing one would put words in an admin's
+mouth.
+
+#### Who can see a daily photograph
+
+`users.shares_daily_photos`, **default true, opt out in profile settings**. A
+photography community whose daily work nobody can see is a private tracker with
+a leaderboard bolted on — so sharing is the default, but the switch belongs to
+the member.
+
+**The flag is on the member, not the photograph.** Somebody deciding they would
+rather not be seen means it about themselves rather than about one frame, and a
+per-row flag would leave them ticking a box every day for the rest of their
+membership. It follows that **turning it off hides everything, past and
+future** — which is what asking not to be seen means.
+
+Read it through `PhotoUpload::scopePubliclyVisible()`, never by checking the
+column at a call site. That scope folds in `counting()` deliberately: a rejected
+photograph is not public, and leaving the two to be remembered separately is how
+a moderated upload ends up on a feed.
+
+Points, streaks and leaderboard position are untouched by the switch — they are
+earned by uploading, not by being seen doing it. Exhibition submissions are
+untouched too: entering one is already an explicit act of publishing.
+
+The profile distinguishes **a choice from an absence** — "keeps their daily
+photographs private" rather than "no photographs yet". Conflating them
+misrepresents somebody else's work.
+
 #### Error pages
 
 The admin panel and the public site render errors separately.

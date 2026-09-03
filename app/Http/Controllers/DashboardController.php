@@ -58,7 +58,8 @@ class DashboardController extends Controller
 
         return Inertia::render('Dashboard', [
             'window' => $calendar === null ? null : [
-                'title' => $calendar->title,
+                'title' => $calendar->theme ?? $calendar->title,
+                'theme_description' => $calendar->theme_description,
                 'points_per_upload' => $this->points->uploadValue($calendar),
                 'missed_penalty' => $this->points->missedPenalty($calendar),
                 'closes_at' => $today->endOfDay()->toIso8601String(),

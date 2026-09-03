@@ -294,6 +294,63 @@ class DailyUploadTest extends TestCase
     }
 
     /**
+     * "September Daily Challenge" is an administrative label; "Shadow and
+     * light" is a reason to pick up a camera.
+     */
+    public function test_the_page_leads_with_the_theme()
+    {
+        UploadCalendar::factory()->create([
+            'title' => 'September Daily Challenge',
+            'theme' => 'Shadow and light',
+            'theme_description' => 'Look for the edge between them.',
+        ]);
+
+        $this->actingAs($this->member())
+            ->get(route('challenge.today'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('window.theme', 'Shadow and light')
+                ->where('window.theme_description', 'Look for the edge between them.')
+                // The admin's own label is still carried, so nothing is lost.
+                ->where('window.title', 'September Daily Challenge'));
+    }
+
+    /**
+     * A period created before themes existed has none, and inventing one would
+     * put words in an admin's mouth. Every page falls back to the title.
+     */
+    public function test_a_period_without_a_theme_falls_back_to_its_title()
+    {
+        UploadCalendar::factory()->create([
+            'title' => 'September Daily Challenge',
+            'theme' => null,
+        ]);
+
+        $this->actingAs($this->member())
+            ->get(route('challenge.today'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('window.theme', null));
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('challenge.title', 'September Daily Challenge'));
+    }
+
+    public function test_the_front_page_leads_with_the_theme_too()
+    {
+        UploadCalendar::factory()->create([
+            'title' => 'September Daily Challenge',
+            'theme' => 'Shadow and light',
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('challenge.title', 'Shadow and light'));
+    }
+
+    /**
      * Tonight, not the calendar's end weeks out: this is the deadline that
      * makes anybody act today.
      */

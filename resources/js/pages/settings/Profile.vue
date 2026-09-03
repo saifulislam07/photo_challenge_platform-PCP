@@ -7,6 +7,7 @@ import DeleteUser from '@/components/DeleteUser.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -23,6 +24,12 @@ defineOptions({
         ],
     },
 });
+
+defineProps<{
+    mustVerifyEmail?: boolean;
+    status?: string;
+    sharesDailyPhotos: boolean;
+}>();
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
@@ -85,6 +92,32 @@ const user = computed(() => page.props.auth.user);
                     placeholder="Tell the community about your photography"
                 />
                 <InputError class="mt-2" :message="errors.bio" />
+            </div>
+
+            <!-- The one control a member uses to stop being seen, so it
+                 says plainly what switching it off does -- including that it
+                 hides what they have already uploaded, not only what comes
+                 next. -->
+            <div class="flex items-start gap-3">
+                <Checkbox
+                    id="shares_daily_photos"
+                    name="shares_daily_photos"
+                    :default-value="sharesDailyPhotos"
+                    value="1"
+                    class="mt-0.5"
+                />
+                <div class="grid gap-1">
+                    <Label for="shares_daily_photos">
+                        Show my daily photographs to others
+                    </Label>
+                    <p class="text-sm text-muted-foreground">
+                        They appear on the public feed and on your profile.
+                        Turning this off hides every daily photograph you have
+                        uploaded, past and future. Your points, streak and
+                        leaderboard place are unaffected, and work you enter
+                        into an exhibition stays public either way.
+                    </p>
+                </div>
             </div>
 
             <div class="grid gap-2">

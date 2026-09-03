@@ -22,6 +22,12 @@ class UploadCalendarRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'max:255'],
+
+            // Optional: a period created before themes existed has none, and
+            // requiring one now would block editing every old row.
+            'theme' => ['nullable', 'string', 'max:255'],
+            'theme_description' => ['nullable', 'string', 'max:2000'],
+
             'starts_on' => ['required', 'date'],
             'ends_on' => ['required', 'date', 'after_or_equal:starts_on'],
 
@@ -84,6 +90,7 @@ class UploadCalendarRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'theme_description' => __('theme description'),
             'starts_on' => __('start date'),
             'ends_on' => __('end date'),
             'points_per_upload' => __('points per upload'),

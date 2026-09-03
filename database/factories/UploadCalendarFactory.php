@@ -27,6 +27,7 @@ class UploadCalendarFactory extends Factory
     public function definition(): array
     {
         return [
+            'theme' => fake()->words(2, true),
             'title' => fake()->words(3, true),
             'starts_on' => CarbonImmutable::now()->startOfDay()->subDays(7),
             'ends_on' => CarbonImmutable::now()->startOfDay()->addDays(7),

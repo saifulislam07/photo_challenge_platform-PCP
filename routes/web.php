@@ -6,6 +6,7 @@ use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExhibitionController;
+use App\Http\Controllers\FeedController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\PhotographerController;
@@ -33,6 +34,11 @@ Route::get('robots.txt', fn () => response(
 // Public: the standings are the platform's shop window, and a visitor deciding
 // whether to join should be able to see who is winning. Signing in only adds
 // your own pinned row.
+// The daily feed. Public like the rest of the reading surface -- a member
+// who would rather not appear switches it off in their settings, and that
+// hides everything they have uploaded rather than only what comes next.
+Route::get('feed', FeedController::class)->name('feed');
+
 Route::get('leaderboard', [LeaderboardController::class, 'index'])->name('leaderboard');
 
 // Public: an exhibition is something a visitor should be able to read about

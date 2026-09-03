@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\ExhibitionSubmission;
+use App\Models\PhotoUpload;
 use App\Models\User;
 use App\Models\UserBadge;
 use App\Services\BadgeService;
@@ -52,6 +53,27 @@ class PhotographerController extends Controller
                 'exhibition_title' => $submission->exhibition?->title,
             ]);
 
+        // Empty when this member has opted out, which the page reports rather
+        // than passing off as "nothing uploaded yet" -- one is a choice and
+        // the other is an absence, and conflating them misleads the reader
+        // about somebody else's work.
+        $recent = $user->shares_daily_photos
+            ? PhotoUpload::query()
+                ->publiclyVisible()
+                ->where('user_id', $user->getKey())
+                ->latest('uploaded_on')
+                ->latest('id')
+                ->limit(12)
+                ->get()
+                ->map(fn (PhotoUpload $upload): array => [
+                    'id' => $upload->id,
+                    'caption' => $upload->caption,
+                    'photo_url' => $upload->photoUrl('thumbnail'),
+                    'uploaded_on' => $upload->uploaded_on->toDateString(),
+                ])
+                ->all()
+            : [];
+
         return Inertia::render('Photographer', [
             'photographer' => [
                 'id' => $user->id,
@@ -78,6 +100,8 @@ class PhotographerController extends Controller
                 ])
                 ->all(),
             'selected' => $selected->all(),
+            'recent' => $recent,
+            'shares_daily_photos' => $user->shares_daily_photos,
             // Null for a visitor, and for the member looking at their own page
             // -- neither can follow, and a disabled button explains itself
             // less well than no button.
