@@ -9,6 +9,7 @@ use App\Models\Exhibition;
 use App\Models\ExhibitionSubmission;
 use App\Models\User;
 use App\Support\Benefits;
+use App\Support\SanitisedUpload;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -107,7 +108,10 @@ class ExhibitionSubmissionService
 
         // Outside the transaction: a written file is not something a rollback
         // can undo, and attaching it queues the conversion job.
-        $submission->addMedia($photo)->toMediaCollection(ExhibitionSubmission::PHOTO_COLLECTION);
+        // Re-encoded first: validation proves the file is an image, not that
+        // it contains only an image. See SanitisedUpload.
+        $submission->addMedia(SanitisedUpload::from($photo))
+            ->toMediaCollection(ExhibitionSubmission::PHOTO_COLLECTION);
 
         return $submission;
     }
@@ -128,7 +132,8 @@ class ExhibitionSubmissionService
 
         if ($photo !== null) {
             // singleFile() replaces the previous image and deletes it.
-            $submission->addMedia($photo)->toMediaCollection(ExhibitionSubmission::PHOTO_COLLECTION);
+            $submission->addMedia(SanitisedUpload::from($photo))
+                ->toMediaCollection(ExhibitionSubmission::PHOTO_COLLECTION);
         }
 
         return $submission->refresh();

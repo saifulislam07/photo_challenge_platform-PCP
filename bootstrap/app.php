@@ -6,6 +6,7 @@ use App\Http\Middleware\Admin\SetAdminGuard;
 use App\Http\Middleware\CheckMaintenanceMode;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SecurityHeaders;
 use App\Support\Admin\AdminKitRoutes;
 use App\Support\ErrorPages;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -53,6 +54,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 ? AdminKitRoutes::home()
                 : '/dashboard',
         );
+
+        // Phase 13. Appended globally rather than to the web group, so an
+        // error response, a health check and the admin panel all carry them
+        // too -- the headers are about what a browser is allowed to do with
+        // the response, which does not depend on which group produced it.
+        $middleware->append(SecurityHeaders::class);
 
         $middleware->web(
             // Runs before anything else so a maintenance-mode visitor

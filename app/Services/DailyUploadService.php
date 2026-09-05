@@ -9,6 +9,7 @@ use App\Events\PhotoUploaded;
 use App\Models\PhotoUpload;
 use App\Models\UploadCalendar;
 use App\Models\User;
+use App\Support\SanitisedUpload;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -90,7 +91,10 @@ class DailyUploadService
         // Attaching the media queues ProcessPhotoUpload for the conversions
         // (see config('media-library.jobs.perform_conversions')), so nothing
         // is dispatched by hand here -- one mechanism, not two.
-        $upload->addMedia($photo)->toMediaCollection(PhotoUpload::PHOTO_COLLECTION);
+        // Re-encoded first: validation proves the file is an image, not that
+        // it contains only an image. See SanitisedUpload.
+        $upload->addMedia(SanitisedUpload::from($photo))
+            ->toMediaCollection(PhotoUpload::PHOTO_COLLECTION);
 
         // After the transaction and after the media, so every listener sees a
         // committed row with its photograph attached. Streaks, badges and

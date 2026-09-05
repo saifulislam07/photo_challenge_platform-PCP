@@ -1128,6 +1128,74 @@ every IP-keyed rate limiter counts the entire internet into one bucket. `at:
 balancer; expose it directly and a spoofed `X-Forwarded-For` defeats all of
 them.
 
+## Security
+
+Full status in [docs/security-checklist.md](docs/security-checklist.md), where
+**done means there is a test asserting it** rather than that somebody looked
+once — each row names the test file.
+
+### Uploads are re-encoded, not just validated
+
+Validation already proved a file *is* an image by reading its content
+(`mimetypes:`, not `mimes:`). That is necessary and not sufficient: **a genuine
+JPEG can carry anything after its end marker**, and a browser that sniffs the
+file — or a handler misconfigured to execute it — runs whatever is there.
+
+`App\Support\SanitisedUpload` decodes the pixels and writes a new file from
+them, which discards everything that was not pixels. Every member-facing upload
+path goes through it: the daily photo, exhibition entries, and avatars.
+
+The conversions media-library generates were always re-encoded. **The original
+was not**, and `photoUrl()` falls back to the original whenever a conversion has
+not been generated yet — so the original is served, and it has to be clean.
+
+It also strips EXIF, which matters for a second reason: a photograph off a
+phone carries the coordinates it was taken at. Publishing that with somebody's
+daily upload tells the internet where they live, and **no photographer
+submitting to a challenge consented to that**.
+
+Fit::Max never enlarges, so a 900px photograph stays 900px rather than being
+upscaled into something blurrier than it started, and the aspect ratio survives
+— a resize that cropped would be silently recomposing somebody's work.
+
+### Headers
+
+`App\Http\Middleware\SecurityHeaders`, appended **globally** rather than to the
+web group: the headers are about what a browser may do with a response, which
+does not depend on which group produced it, so error pages, the health check
+and the admin panel all carry them.
+
+HSTS is sent **only over HTTPS**. From a local dev server it would pin
+`localhost` to HTTPS in the developer's browser for a year, which is genuinely
+painful to undo.
+
+Two CSP compromises, both real and both stated in the checklist rather than
+hidden: `script-src` allows `'unsafe-inline'` because Inertia serialises page
+props into an inline attribute, and `'unsafe-eval'` because AdSense evaluates
+its own code. `frame-ancestors`, `form-action` and `base-uri` are all `'self'`.
+
+### CSRF
+
+Every state-changing route is in the web group, and
+`PreventRequestForgery::$except` is empty — nothing is excused.
+
+**CSRF cannot be tested end to end.** The middleware disables itself when the
+app runs in the testing environment, so a request without a token is *accepted*
+in the suite and refused in production; asserting on a POST would be asserting
+nothing. The tests instead check that each route is in the group and that the
+group still contains the middleware, which is the failure that actually
+happens: a route registered outside the group.
+
+The payment callback is a **GET on purpose** — a POST webhook would have needed
+a CSRF exemption, and every exemption is a hole somebody else can post through.
+
+### Dependencies
+
+`composer audit` and `npm audit --audit-level=high` fail the build. `high` on
+the npm side is deliberate: the low and moderate findings in a front-end tree
+are overwhelmingly dev-only transitive packages that never reach a browser, and
+a gate that cries wolf is one people learn to skip.
+
 ## Quality gates
 
 ```bash

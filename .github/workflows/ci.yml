@@ -59,6 +59,19 @@ jobs:
       - name: PHPStan / Larastan
         run: composer analyse
 
+      # A dependency with a published advisory is a vulnerability whether or
+      # not anybody has read the mailing list. This fails the build rather
+      # than waiting for somebody to notice.
+      - name: composer audit
+        run: composer audit --no-interaction
+
+      # npm's equivalent. --audit-level=high on purpose: the low and moderate
+      # findings in a front-end tree are overwhelmingly dev-only transitive
+      # packages that never reach a browser, and a gate that cries wolf is one
+      # people learn to skip.
+      - name: npm audit
+        run: npm audit --audit-level=high
+
       - name: vue-tsc
         run: npm run types:check
 

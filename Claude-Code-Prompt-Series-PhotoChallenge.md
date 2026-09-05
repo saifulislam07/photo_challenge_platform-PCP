@@ -499,34 +499,6 @@ Spatie প্যাকেজ ইতিমধ্যে সেটআপ করা 
 
 ---
 
-## Phase 17 — Deployment & Launch
-
-```
-প্রজেক্ট কনটেক্সট: টেস্টিং ও লোড টেস্ট সম্পন্ন, সিস্টেম স্টেবল। এখন প্রোডাকশনে লঞ্চ
-করবো।
-
-1. `.github/workflows/ci.yml` সম্পূর্ণ করো: lint → test → build → staging deploy
-   (auto) → manual approval gate → production deploy।
-2. Sentry ইন্টিগ্রেট করো (এরর ট্র্যাকিং, production এ real-time এরর অ্যালার্ট)।
-3. Uptime monitoring সেটআপ করো (health check এন্ডপয়েন্ট `/up` পিং করে, downtime এ
-   অ্যালার্ট)।
-4. প্রোডাকশন সার্ভার প্রোভিশনিং চেকলিস্ট বানাও (Octane worker count, Horizon
-   supervisor, Redis persistence config, MySQL backup schedule, SSL সার্টিফিকেট)।
-5. Soft launch checklist বানাও — বিজনেস প্রপোজালের "পরবর্তী পদক্ষেপ" অনুযায়ী ৫–১০
-   জন পাইলট ফটোগ্রাফার নিয়ে প্রথম সপ্তাহ মনিটর করার প্ল্যান (কী কী মেট্রিক দেখতে হবে:
-   upload success rate, error rate, page load time)।
-6. প্রোডাকশন smoke test স্ক্রিপ্ট বানাও (deploy এর পরপরই অটোমেটিক্যালি রান হয়ে
-   কনফার্ম করবে critical path গুলো কাজ করছে)।
-7. রোলব্যাক প্ল্যান ডকুমেন্ট করো (deploy এ সমস্যা হলে কীভাবে দ্রুত আগের ভার্সনে ফিরে
-   যাওয়া যাবে)।
-
-শেষে একটা "Go-Live Checklist" দাও যেটা লঞ্চের দিন সিরিয়ালি ফলো করা যাবে।
-
-- ইউজার ডেশবর্ড স্টাইলিশ হবে। ইজি টু ইউজ । দেখে জেন চোখে শান্তি হয়।
-```
-
----
-
 ## ব্যবহারের টিপস
 
 - প্রতিটা ফেজ প্রম্পট শেষ হওয়ার পর Claude Code কে বলুন: _"এই ফেজের সব ফাইল রিভিউ করো,

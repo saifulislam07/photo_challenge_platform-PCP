@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\User;
+use App\Support\SanitisedUpload;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,7 +55,10 @@ class ProfileController extends Controller
         if ($request->hasFile('avatar')) {
             // singleFile() on the collection replaces whatever was there and
             // deletes the old file, so no explicit clear() is needed.
-            $user->addMediaFromRequest('avatar')->toMediaCollection(User::AVATAR_COLLECTION);
+            // Re-encoded like every other member upload: an avatar is
+            // served from the same origin as the session cookie.
+            $user->addMedia(SanitisedUpload::from($request->file('avatar')))
+                ->toMediaCollection(User::AVATAR_COLLECTION);
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
