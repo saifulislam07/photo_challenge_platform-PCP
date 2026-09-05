@@ -81,10 +81,9 @@ const formatDate = (iso: string | null) =>
             >
                 <Link
                     :href="home().url"
-                    class="flex items-center gap-2 font-semibold"
+                    class="flex items-center gap-2 text-lg"
                 >
-                    <AppLogoIcon class="size-6" />
-                    {{ page.props.name }}
+                    <AppLogoIcon wordmark />
                 </Link>
             </div>
         </header>

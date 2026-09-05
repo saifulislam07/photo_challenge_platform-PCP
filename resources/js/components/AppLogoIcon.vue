@@ -1,28 +1,47 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import type { HTMLAttributes } from 'vue';
 
 defineOptions({
     inheritAttrs: false,
 });
 
-type Props = {
-    className?: HTMLAttributes['class'];
-};
-
-defineProps<Props>();
+withDefaults(
+    defineProps<{
+        /**
+         * Show the site's name beside the logo.
+         *
+         * On for the header and footer, where the logo is usually a mark that
+         * means nothing on its own. Off where the brand is decoration next to
+         * a page that already says what it is.
+         *
+         * With no logo the name is shown either way — it *is* the logo then,
+         * which is why no call site prints it itself. One that did would show
+         * the name twice on an install that has a logo, and the auth pages
+         * would show nothing at all on one that does not.
+         */
+        wordmark?: boolean;
+        /**
+         * How the uploaded logo is sized.
+         *
+         * A height plus `w-auto`, never a square: a logo is whatever shape its
+         * designer made it, and `size-6` on a wide one letterboxes it into a
+         * 24px box until it is unreadable.
+         */
+        imageClass?: string;
+        /** How the site name is styled. */
+        textClass?: string;
+    }>(),
+    {
+        wordmark: false,
+        imageClass: 'h-8 w-auto object-contain',
+        textClass: 'font-semibold whitespace-nowrap',
+    },
+);
 
 const page = usePage();
 
-/**
- * The logo an admin uploaded on Settings → General, if there is one.
- *
- * When there is none this renders **nothing at all**, and every call site is
- * left showing the site's name on its own — a wordmark. That beats shipping
- * the starter kit's generic mark on a photography platform, and an install
- * that has never uploaded a logo still looks deliberate rather than unfinished.
- */
+/** The logo an admin uploaded on Settings → General, if there is one. */
 const logo = computed<string | null>(
     () =>
         (page.props.brand as { logo: string | null } | undefined)?.logo ?? null,
@@ -32,14 +51,14 @@ const name = computed(() => String(page.props.name ?? ''));
 </script>
 
 <template>
-    <!-- object-contain: an admin's artwork is whatever shape they made it, and
-         cropping their logo to fit a square is not ours to do. -->
-    <img
-        v-if="logo"
-        :src="logo"
-        :alt="name"
-        :class="className"
-        v-bind="$attrs"
-        class="object-contain"
-    />
+    <span class="inline-flex items-center gap-2" v-bind="$attrs">
+        <img
+            v-if="logo"
+            :src="logo"
+            :alt="wordmark ? '' : name"
+            :class="imageClass"
+        />
+
+        <span v-if="wordmark || !logo" :class="textClass">{{ name }}</span>
+    </span>
 </template>

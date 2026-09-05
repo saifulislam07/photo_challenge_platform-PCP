@@ -52,10 +52,12 @@ const columns = computed(() => [
             <div class="flex max-w-sm flex-col gap-3">
                 <Link
                     :href="home().url"
-                    class="flex items-center gap-2 text-lg font-semibold"
+                    class="flex w-fit items-center gap-2 text-lg"
                 >
-                    <AppLogoIcon class="h-8 w-auto" />
-                    {{ name }}
+                    <AppLogoIcon
+                        wordmark
+                        image-class="h-10 w-auto object-contain"
+                    />
                 </Link>
 
                 <p class="text-sm text-pretty text-muted-foreground">

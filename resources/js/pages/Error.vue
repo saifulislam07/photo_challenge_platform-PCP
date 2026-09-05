@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import { Button } from '@/components/ui/button';
 import { home, leaderboard } from '@/routes';
@@ -10,8 +10,6 @@ defineProps<{
     title: string;
     message: string;
 }>();
-
-const page = usePage();
 </script>
 
 <template>
@@ -20,9 +18,8 @@ const page = usePage();
     <div
         class="flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-6 text-center text-foreground"
     >
-        <Link :href="home().url" class="flex items-center gap-2 font-semibold">
-            <AppLogoIcon class="size-6" />
-            {{ page.props.name }}
+        <Link :href="home().url" class="flex items-center gap-2 text-lg">
+            <AppLogoIcon wordmark />
         </Link>
 
         <p class="text-6xl font-semibold text-muted-foreground tabular-nums">

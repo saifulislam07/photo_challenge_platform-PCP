@@ -178,9 +178,8 @@ const howItWorks = [
                 <div
                     class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4"
                 >
-                    <span class="flex items-center gap-2 font-semibold">
-                        <AppLogoIcon class="size-6" />
-                        {{ page.props.name }}
+                    <span class="flex items-center gap-2 text-lg">
+                        <AppLogoIcon wordmark />
                     </span>
 
                     <nav class="flex items-center gap-1">
