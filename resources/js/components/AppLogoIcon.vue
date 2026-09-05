@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import type { HTMLAttributes } from 'vue';
 
 defineOptions({
@@ -10,10 +12,38 @@ type Props = {
 };
 
 defineProps<Props>();
+
+const page = usePage();
+
+/**
+ * The logo an admin uploaded on Settings → General, if there is one.
+ *
+ * Null renders the built-in mark below, so a platform that has never uploaded
+ * one still has a logo rather than a gap — and the uploaded one reaches every
+ * page that shows a logo without any of them being told about it.
+ */
+const logo = computed<string | null>(
+    () =>
+        (page.props.brand as { logo: string | null } | undefined)?.logo ?? null,
+);
+
+const name = computed(() => String(page.props.name ?? ''));
 </script>
 
 <template>
+    <!-- object-contain: an admin's artwork is whatever shape they made it, and
+         cropping their logo to a square is not ours to do. -->
+    <img
+        v-if="logo"
+        :src="logo"
+        :alt="name"
+        :class="className"
+        v-bind="$attrs"
+        class="object-contain"
+    />
+
     <svg
+        v-else
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 40 42"
         :class="className"

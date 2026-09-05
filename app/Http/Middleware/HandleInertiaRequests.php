@@ -40,7 +40,17 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
-            'name' => config('app.name'),
+            // The admin's Settings -> General values, not just the .env ones.
+            // applyRuntimeBrandConfig() has already pointed these at whatever
+            // was saved, so an admin who uploads a logo and sets a site name
+            // sees them on the public site too -- which is what they thought
+            // they were doing. Falls back to APP_NAME when nothing is saved.
+            'name' => config('admin-kit.brand.name') ?: config('app.name'),
+            'brand' => [
+                // Null renders the built-in mark, so a platform that has never
+                // uploaded one still has a logo rather than a gap.
+                'logo' => config('admin-kit.brand.logo') ?: null,
+            ],
             'auth' => [
                 // avatar_url is merged in here rather than appended on the
                 // model: an $appends entry would fire a media lookup every
