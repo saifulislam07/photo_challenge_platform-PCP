@@ -8,32 +8,23 @@ const page = usePage();
 const name = computed(() => page.props.name);
 
 /**
- * The coloured tile behind the built-in mark is part of that mark, not part of
- * the layout: an uploaded logo has its own background and colours, and putting
- * it on a primary-coloured square would fight both.
+ * With no uploaded logo the mark is dropped entirely and the name stands on
+ * its own. The coloured tile belongs to a mark, not to the layout — an empty
+ * tile beside a wordmark is a hole where something used to be.
  */
-const hasOwnLogo = computed(() =>
+const hasLogo = computed(() =>
     Boolean((page.props.brand as { logo: string | null } | undefined)?.logo),
 );
 </script>
 
 <template>
     <div
+        v-if="hasLogo"
         class="flex aspect-square size-8 items-center justify-center rounded-md"
-        :class="
-            hasOwnLogo
-                ? ''
-                : 'bg-sidebar-primary text-sidebar-primary-foreground'
-        "
     >
-        <AppLogoIcon
-            :class="
-                hasOwnLogo
-                    ? 'size-8'
-                    : 'size-5 fill-current text-white dark:text-black'
-            "
-        />
+        <AppLogoIcon class="size-8" />
     </div>
+
     <div class="ml-1 grid flex-1 text-left text-sm">
         <span class="mb-0.5 truncate leading-tight font-semibold">{{
             name

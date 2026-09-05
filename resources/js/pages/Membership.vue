@@ -2,6 +2,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Check } from '@lucide/vue';
 import { computed } from 'vue';
+import AppFooter from '@/components/AppFooter.vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import SectionHeading from '@/components/SectionHeading.vue';
 import { Button } from '@/components/ui/button';
@@ -172,5 +173,7 @@ const formatDate = (iso: string | null) =>
                 </div>
             </div>
         </main>
+
+        <AppFooter />
     </div>
 </template>

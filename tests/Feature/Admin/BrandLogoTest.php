@@ -11,6 +11,7 @@ use Database\Seeders\Admin\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\AdminTestCase;
 
@@ -156,6 +157,32 @@ class BrandLogoTest extends AdminTestCase
         $this->get('/')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('name', 'Fallback Name'));
+    }
+
+    /**
+     * A footer is where dead links accumulate, because nobody looks at it.
+     * These are the routes AppFooter.vue names; if one is renamed or removed,
+     * this fails rather than the link quietly becoming a 404.
+     */
+    public function test_every_route_the_footer_links_to_exists()
+    {
+        $named = [
+            'home',
+            'challenge.today',
+            'exhibitions.index',
+            'membership.index',
+            'feed',
+            'leaderboard',
+            'awards',
+            'search',
+        ];
+
+        foreach ($named as $name) {
+            $this->assertTrue(
+                Route::has($name),
+                "The footer links to [{$name}], which is not a registered route.",
+            );
+        }
     }
 
     /**

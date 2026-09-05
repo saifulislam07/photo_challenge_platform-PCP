@@ -3,6 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { Camera, Medal, Trophy } from '@lucide/vue';
 import { computed } from 'vue';
 import AdSlot from '@/components/AdSlot.vue';
+import AppFooter from '@/components/AppFooter.vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import BadgeChip from '@/components/BadgeChip.vue';
 import Countdown from '@/components/Countdown.vue';
@@ -706,52 +707,7 @@ const howItWorks = [
                 </section>
             </main>
 
-            <!-- Footer --------------------------------------------------- -->
-            <footer
-                class="border-t border-sidebar-border/70 dark:border-sidebar-border"
-            >
-                <div
-                    class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-sm text-muted-foreground"
-                >
-                    <span>
-                        &copy; {{ new Date().getFullYear() }}
-                        {{ page.props.name }}
-                    </span>
-
-                    <nav class="flex flex-wrap gap-x-6 gap-y-2">
-                        <Link
-                            :href="challengeToday().url"
-                            class="underline-offset-4 hover:underline"
-                        >
-                            Challenge
-                        </Link>
-                        <Link
-                            :href="feed().url"
-                            class="underline-offset-4 hover:underline"
-                        >
-                            Today
-                        </Link>
-                        <Link
-                            :href="exhibitionsIndex().url"
-                            class="underline-offset-4 hover:underline"
-                        >
-                            Exhibitions
-                        </Link>
-                        <Link
-                            :href="leaderboard().url"
-                            class="underline-offset-4 hover:underline"
-                        >
-                            Leaderboard
-                        </Link>
-                        <Link
-                            :href="awardsRoute().url"
-                            class="underline-offset-4 hover:underline"
-                        >
-                            Awards
-                        </Link>
-                    </nav>
-                </div>
-            </footer>
+            <AppFooter />
         </div>
     </TooltipProvider>
 </template>
