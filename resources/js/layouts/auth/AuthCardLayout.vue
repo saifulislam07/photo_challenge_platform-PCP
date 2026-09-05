@@ -25,8 +25,8 @@ defineProps<{
                 :href="home()"
                 class="flex items-center gap-2 self-center font-medium"
             >
-                <div class="flex h-9 w-9 items-center justify-center">
-                    <AppLogoIcon image-class="h-9 w-auto object-contain" />
+                <div class="flex items-center justify-center">
+                    <AppLogoIcon image-class="h-12 w-auto object-contain" />
                 </div>
             </Link>
 

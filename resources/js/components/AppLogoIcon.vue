@@ -20,7 +20,7 @@ withDefaults(
         textClass?: string;
     }>(),
     {
-        imageClass: 'h-8 w-auto object-contain',
+        imageClass: 'h-11 w-auto object-contain',
         textClass: 'font-semibold whitespace-nowrap',
     },
 );

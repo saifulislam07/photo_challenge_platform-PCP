@@ -26,7 +26,7 @@ defineProps<{
             >
                 <AppLogoIcon
                     class="mr-2"
-                    image-class="mr-2 h-8 w-auto object-contain"
+                    image-class="mr-2 h-10 w-auto object-contain"
                     text-class="mr-2 font-semibold whitespace-nowrap"
                 />
                 {{ name }}

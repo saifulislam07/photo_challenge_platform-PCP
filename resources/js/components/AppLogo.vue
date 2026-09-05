@@ -9,7 +9,7 @@ import AppLogoIcon from '@/components/AppLogoIcon.vue';
     <div class="grid min-w-0 flex-1 text-left text-sm">
         <AppLogoIcon
             class="min-w-0"
-            image-class="h-8 w-auto max-w-full shrink-0 object-contain"
+            image-class="h-10 w-auto max-w-full shrink-0 object-contain"
             text-class="truncate leading-tight font-semibold"
         />
     </div>

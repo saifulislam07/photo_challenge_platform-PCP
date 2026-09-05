@@ -21,10 +21,10 @@ defineProps<{
                         class="flex flex-col items-center gap-2 font-medium"
                     >
                         <div
-                            class="mb-1 flex h-9 w-9 items-center justify-center rounded-md"
+                            class="mb-1 flex items-center justify-center rounded-md"
                         >
                             <AppLogoIcon
-                                image-class="h-9 w-auto object-contain"
+                                image-class="h-12 w-auto object-contain"
                             />
                         </div>
                         <span class="sr-only">{{ title }}</span>
