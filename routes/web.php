@@ -13,6 +13,7 @@ use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\MembershipController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PhotographerController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\Settings\NotificationPreferenceController;
 use Illuminate\Support\Facades\Route;
 
@@ -58,6 +59,18 @@ Route::get('membership/callback/{gateway}', [MembershipController::class, 'callb
 // link: a click nobody counted is a click a sponsor will not pay for, and this
 // is the only place the destination is checked before somebody is sent to it.
 Route::get('ads/{slot}/click', [AdController::class, 'click'])->name('ads.click');
+
+// Search (Phase 11). Public, because the point of a photography community is
+// that the work is found. The index only ever holds what is already public --
+// see each model's shouldBeSearchable().
+Route::get('search', [SearchController::class, 'index'])->name('search');
+
+// The command palette types into this, so it fires on nearly every keystroke:
+// throttled, and JSON rather than an Inertia visit so it pushes no history and
+// does not re-render the page behind it.
+Route::get('search/quick', [SearchController::class, 'quick'])
+    ->middleware('throttle:60,1')
+    ->name('search.quick');
 
 Route::get('leaderboard', [LeaderboardController::class, 'index'])->name('leaderboard');
 

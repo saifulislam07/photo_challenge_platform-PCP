@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Laravel\Scout\Searchable;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\MediaLibrary\HasMedia;
@@ -63,7 +64,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail, Passkey
     public const AVATAR_COLLECTION = 'avatar';
 
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, InteractsWithMedia, LogsActivity, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasFactory, HasRoles, InteractsWithMedia, LogsActivity, Notifiable, PasskeyAuthenticatable, Searchable, TwoFactorAuthenticatable;
 
     /**
      * logOnly(), not logFillable() -- $fillable includes 'password', which
@@ -288,5 +289,36 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail, Passkey
             NotificationSettings::channelsFor($type),
             fn (string $channel): bool => $this->wantsNotification($type, $channel),
         ));
+    }
+
+    /**
+     * What a member is findable by.
+     *
+     * Name and bio only. **Never the email address** -- a search box that
+     * matches on email is a way to confirm whether a given address has an
+     * account here, which is somebody else's business and nobody needs it to
+     * find a photographer.
+     *
+     * @return array<string, mixed>
+     */
+    public function toSearchableArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'bio' => $this->bio,
+        ];
+    }
+
+    /**
+     * Only members who can actually be looked at.
+     *
+     * An unverified account has no public presence yet, and a suspended one
+     * should not surface from a search box after being suspended.
+     */
+    public function shouldBeSearchable(): bool
+    {
+        return $this->email_verified_at !== null
+            && $this->status === UserStatus::Active;
     }
 }

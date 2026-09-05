@@ -965,6 +965,96 @@ no stylesheet edits and no rebuild.
 
 ---
 
+## Search and query performance
+
+### Search
+
+Scout over `User` (name, bio) and `Exhibition` (title, theme, stripped
+description). **The email address is never indexed** — a search box that matches
+on email is a way to confirm whether a given address has an account here, which
+is somebody else's business and nobody needs it to find a photographer.
+
+`shouldBeSearchable()` keeps unverified accounts, suspended accounts and draft
+exhibitions **out of the index entirely** rather than filtering them at query
+time. An exhibition is written and scheduled long before anybody should hear
+about it, and a search box that surfaced next month's theme early would leak it.
+
+The description is stripped of its markup before indexing, or a search for
+"strong" would match every show that ever used bold.
+
+**Driver:** `collection` locally and in the test suite — it filters in PHP and
+needs no server. **Meilisearch in production**, chosen over Typesense because
+typo tolerance is on by default and it needs no schema definition, and the
+indexed fields here are free text written by members and admins rather than
+structured facets. See [docs/scaling-notes.md](docs/scaling-notes.md) for when to
+switch.
+
+The command palette (`Ctrl`/`⌘` + `K`) hits a JSON endpoint rather than making
+an Inertia visit: it fires on nearly every keystroke and must not push history
+or re-render the page behind it. Requests are debounced at 200 ms and the
+in-flight one is aborted when the next is typed — overlapping requests do not
+come back in order, and without that the box shows results for a prefix of what
+was typed.
+
+### The N+1 audit
+
+`tests/Feature/Performance/QueryCountTest.php` renders each list page **twice, at
+two data sizes**, and asserts the query count did not grow. That is the only way
+to see an N+1: the absolute count is meaningless, and a fixture with two records
+hides the defect completely.
+
+It found four, all of them real:
+
+| Page | Before | Cause |
+| --- | --- | --- |
+| Daily feed | 11 → 19 | `photoUrl()` calls `getFirstMedia()`, which lazy-loads the media morphMany per row |
+| Exhibition archive | 9 → 17 | `coverUrl()`, same cause |
+| Photographer profile | 19 → 35 | Both, on two lists |
+| Exhibition gallery | 20 → 44 | The above, **plus** `JudgingService::rank()` calling `scoreFor()` and `judgeCountFor()` once per submission — two queries each |
+
+The media cases are fixed by eager loading `media`. The ranking one is fixed by
+loading every mark in the exhibition in one query and grouping in memory;
+`scoreFor()` and `judgeCountFor()` stay as they are, because one query per entry
+is the right shape for the judging screen and exactly the wrong one for ranking
+a whole wall.
+
+### Indexes
+
+**The four indexes this phase called for already existed** from Phases 3–5 —
+`photo_uploads (user_id, uploaded_at)`, `points_log (user_id, created_at)` plus
+its leaderboard composite, and `exhibition_submissions (exhibition_id, status)`.
+The newer tables are covered too: `morphs()` indexes the like and comment
+lookups, and the unique keys on `user_badges` and `exhibition_votes` lead with
+the column they are queried by.
+
+One genuine gap, from the feed added in this same session:
+`photo_uploads (uploaded_on, id)`. The feed orders by exactly that pair, and
+neither existing index can serve it — one leads with `user_id`, the other with
+`status`, and the feed's `status != rejected` is an inequality that stops the
+index being usable for the ordering after it.
+
+### Telescope and the slow query log
+
+Telescope is a **dev dependency, registered conditionally** from
+`AppServiceProvider` and never in production — an unconditional entry in
+`bootstrap/providers.php` would fatal a production `composer install --no-dev`,
+and it records every query, job and request, which is what you want while
+auditing and not what you want writing to a live database on every page view.
+
+`DB_SLOW_QUERY_MS` logs anything slower than the threshold **with its bindings**
+— a slow query is usually slow for one set of values, and the SQL alone does not
+say which. Off by default; worth turning on in production, which is the only
+place it can tell you anything, because a query that is fast against a test
+fixture says nothing about a table with a million rows.
+
+### composer platform
+
+`composer.json` declares `ext-pcntl` and `ext-posix` under `config.platform`.
+Horizon requires them, this development machine is Windows and has neither, and
+without the declaration every `composer require` fails on a dependency that
+production satisfies fine. It states what the deploy target has, which is what
+that setting is for.
+
 ## Quality gates
 
 ```bash

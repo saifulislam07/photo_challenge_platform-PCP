@@ -112,19 +112,43 @@ class JudgingService
      * database. Without that, re-running a selection could return a different
      * set from identical data.
      *
-     * @return Collection<int, array{submission: ExhibitionSubmission, score: float, judges: int}>
+     * @return Collection<int, array{submission: ExhibitionSubmission, score: float, judges: int<0, max>}>
      */
     public function rank(Exhibition $exhibition): Collection
     {
-        return $exhibition->submissions()
+        $submissions = $exhibition->submissions()
             ->submitted()
-            ->with('user')
+            // 'media' because photoUrl() calls getFirstMedia(), which
+            // lazy-loads once per row without it.
+            ->with(['user', 'media'])
+            ->get();
+
+        // Every mark in the exhibition in one query, rather than two per
+        // submission. scoreFor() and judgeCountFor() each hit the database for
+        // one entry, which is the right shape for the judging screen and
+        // exactly the wrong one for ranking a whole wall.
+        $marksBySubmission = JudgeScore::query()
+            ->with('criterion')
+            ->whereIn('exhibition_submission_id', $submissions->modelKeys())
             ->get()
-            ->map(fn (ExhibitionSubmission $submission): array => [
-                'submission' => $submission,
-                'score' => $this->scoreFor($submission),
-                'judges' => $this->judgeCountFor($submission),
-            ])
+            ->groupBy('exhibition_submission_id');
+
+        return $submissions
+            ->map(function (ExhibitionSubmission $submission) use ($marksBySubmission): array {
+                /** @var Collection<int, JudgeScore> $marks */
+                $marks = $marksBySubmission->get($submission->getKey()) ?? new Collection;
+
+                $perJudge = $marks
+                    ->groupBy('judge_id')
+                    ->map(fn (Collection $byJudge): ?float => $this->weightedPercentage($byJudge))
+                    ->filter(fn (?float $score): bool => $score !== null);
+
+                return [
+                    'submission' => $submission,
+                    'score' => $perJudge->isEmpty() ? null : round($perJudge->avg(), 2),
+                    'judges' => $marks->pluck('judge_id')->unique()->count(),
+                ];
+            })
             // Unjudged entries are not ranked last -- they are not ranked at
             // all. Placing them at the bottom would make them selectable as
             // soon as there were fewer judged entries than slots.

@@ -54,6 +54,9 @@ class ExhibitionController extends Controller
     {
         $exhibitions = Exhibition::query()
             ->published()
+            // coverUrl() calls getFirstMedia(), so without this the archive
+            // runs one extra query per exhibition on the page.
+            ->with('media')
             ->withCount([
                 'submissions as submitted_count' => fn ($query) => $query->submitted(),
                 'submissions as selected_count' => fn ($query) => $query->selected(),
@@ -102,6 +105,8 @@ class ExhibitionController extends Controller
             ->selected()
             ->with([
                 'user',
+                // photoUrl() calls getFirstMedia() on each entry.
+                'media',
                 // Ordered oldest-first so a thread reads as a conversation.
                 'comments' => fn ($query) => $query->with('user')->oldest('id'),
             ])

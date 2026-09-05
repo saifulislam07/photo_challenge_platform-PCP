@@ -181,7 +181,8 @@ class HomeController extends Controller
         // serialising as a JSON object would be a real bug.
         return array_values(ExhibitionSubmission::query()
             ->selected()
-            ->with(['user', 'exhibition'])
+            // 'media' because photoUrl() calls getFirstMedia().
+            ->with(['user', 'exhibition', 'media'])
             ->latest('selected_at')
             ->limit(6)
             ->get()

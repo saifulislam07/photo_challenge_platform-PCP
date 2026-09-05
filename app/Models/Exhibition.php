@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Laravel\Scout\Searchable;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\Image\Enums\Fit;
@@ -53,6 +54,7 @@ class Exhibition extends Model implements HasMedia
     use HasSlug;
     use InteractsWithMedia;
     use LogsActivity;
+    use Searchable;
 
     public const COVER_COLLECTION = 'cover';
 
@@ -254,5 +256,36 @@ class Exhibition extends Model implements HasMedia
             ->whereNot('status', ExhibitionStatus::Closed)
             ->where('submission_start_at', '<=', $at)
             ->where('submission_end_at', '>=', $at);
+    }
+
+    /**
+     * What an exhibition is findable by.
+     *
+     * The description is stripped of its markup before indexing: it is
+     * admin-authored rich text, and indexing the tags would let a search for
+     * "strong" match every show that ever used bold.
+     *
+     * @return array<string, mixed>
+     */
+    public function toSearchableArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'title' => $this->title,
+            'theme' => $this->theme,
+            'description' => trim(strip_tags((string) $this->description)),
+        ];
+    }
+
+    /**
+     * Drafts are not findable.
+     *
+     * An exhibition is written, edited and scheduled long before anybody
+     * should hear about it, and a search box that surfaced next month's theme
+     * early would leak it.
+     */
+    public function shouldBeSearchable(): bool
+    {
+        return $this->status !== ExhibitionStatus::Draft;
     }
 }

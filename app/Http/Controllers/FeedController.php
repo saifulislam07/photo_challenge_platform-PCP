@@ -33,7 +33,9 @@ class FeedController extends Controller
 
         $uploads = PhotoUpload::query()
             ->publiclyVisible()
-            ->with('user')
+            // 'media' is not decoration: photoUrl() calls getFirstMedia(),
+            // which lazy-loads the morphMany once per row without it.
+            ->with(['user', 'media'])
             ->withCount(['likes', 'comments'])
             ->latest('uploaded_on')
             ->latest('id')

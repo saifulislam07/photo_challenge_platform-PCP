@@ -127,6 +127,24 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | Slow Query Logging (Phase 11)
+    |--------------------------------------------------------------------------
+    |
+    | Anything taking longer than this many milliseconds is logged with its
+    | bindings. Zero switches it off, which is the default: a listener on
+    | every query is not free, and locally Telescope already records all of
+    | them with far more context.
+    |
+    | Worth turning on in production, where it is the only way to learn which
+    | queries are slow against real data -- a query that is fast against a
+    | test fixture says nothing about a table with a million rows.
+    |
+    */
+
+    'slow_query_threshold' => (int) env('DB_SLOW_QUERY_MS', 0),
+
     'migrations' => [
         'table' => 'migrations',
         'update_date_on_publish' => true,

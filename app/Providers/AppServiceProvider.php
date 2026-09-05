@@ -29,11 +29,13 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\Config\Repository as Config;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -46,6 +48,44 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Phase 11: anything slower than the threshold is logged with its
+        // bindings. Registered unconditionally and gated on the config value,
+        // so it can be switched on in production without a deploy -- which is
+        // when it is actually wanted, because a query that is fast against a
+        // test fixture is not evidence about a table with a million rows.
+        $this->app->booted(function (): void {
+            $threshold = (int) config('database.slow_query_threshold', 0);
+
+            if ($threshold < 1) {
+                return;
+            }
+
+            DB::listen(function (QueryExecuted $query) use ($threshold): void {
+                if ($query->time < $threshold) {
+                    return;
+                }
+
+                Log::channel(config('logging.slow_query_channel', 'stack'))->warning('Slow query', [
+                    'ms' => round($query->time, 2),
+                    'connection' => $query->connectionName,
+                    'sql' => $query->sql,
+                    // Bindings included: a slow query is usually slow for one
+                    // set of values, and the SQL alone does not say which.
+                    'bindings' => $query->bindings,
+                ]);
+            });
+        });
+
+        // Phase 11: Telescope is a dev dependency, so registering it
+        // unconditionally would fatal on a production `composer install
+        // --no-dev`. Registered here rather than in bootstrap/providers.php,
+        // and never in production -- it records every query, job and request,
+        // which is exactly what is wanted while auditing N+1s and exactly what
+        // is not wanted writing to a live database on every page view.
+        if (! $this->app->isProduction()) {
+            $this->app->register(TelescopeServiceProvider::class);
+        }
+
         // Phase 10: the purchase flow is written against PaymentGateway, so
         // adding SSLCommerz later is a driver and a config value rather than a
         // second copy of the flow. The fake driver refuses to run in
