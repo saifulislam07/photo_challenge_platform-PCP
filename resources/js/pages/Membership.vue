@@ -83,7 +83,7 @@ const formatDate = (iso: string | null) =>
                     :href="home().url"
                     class="flex items-center gap-2 text-lg"
                 >
-                    <AppLogoIcon wordmark />
+                    <AppLogoIcon />
                 </Link>
             </div>
         </header>

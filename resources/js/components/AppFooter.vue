@@ -54,10 +54,7 @@ const columns = computed(() => [
                     :href="home().url"
                     class="flex w-fit items-center gap-2 text-lg"
                 >
-                    <AppLogoIcon
-                        wordmark
-                        image-class="h-10 w-auto object-contain"
-                    />
+                    <AppLogoIcon image-class="h-10 w-auto object-contain" />
                 </Link>
 
                 <p class="text-sm text-pretty text-muted-foreground">

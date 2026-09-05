@@ -8,7 +8,6 @@ import AppLogoIcon from '@/components/AppLogoIcon.vue';
          beside it here would show it twice on an install that has a logo. -->
     <div class="grid min-w-0 flex-1 text-left text-sm">
         <AppLogoIcon
-            wordmark
             class="min-w-0"
             image-class="h-8 w-auto max-w-full shrink-0 object-contain"
             text-class="truncate leading-tight font-semibold"

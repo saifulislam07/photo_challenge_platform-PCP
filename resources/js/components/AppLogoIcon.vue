@@ -9,19 +9,6 @@ defineOptions({
 withDefaults(
     defineProps<{
         /**
-         * Show the site's name beside the logo.
-         *
-         * On for the header and footer, where the logo is usually a mark that
-         * means nothing on its own. Off where the brand is decoration next to
-         * a page that already says what it is.
-         *
-         * With no logo the name is shown either way — it *is* the logo then,
-         * which is why no call site prints it itself. One that did would show
-         * the name twice on an install that has a logo, and the auth pages
-         * would show nothing at all on one that does not.
-         */
-        wordmark?: boolean;
-        /**
          * How the uploaded logo is sized.
          *
          * A height plus `w-auto`, never a square: a logo is whatever shape its
@@ -33,7 +20,6 @@ withDefaults(
         textClass?: string;
     }>(),
     {
-        wordmark: false,
         imageClass: 'h-8 w-auto object-contain',
         textClass: 'font-semibold whitespace-nowrap',
     },
@@ -52,13 +38,11 @@ const name = computed(() => String(page.props.name ?? ''));
 
 <template>
     <span class="inline-flex items-center gap-2" v-bind="$attrs">
-        <img
-            v-if="logo"
-            :src="logo"
-            :alt="wordmark ? '' : name"
-            :class="imageClass"
-        />
+        <img v-if="logo" :src="logo" :alt="name" :class="imageClass" />
 
-        <span v-if="wordmark || !logo" :class="textClass">{{ name }}</span>
+        <!-- No logo: the site's name *is* the logo. No call site prints the
+             name itself, or an install with a logo would show it twice --
+             which is exactly what a logo containing its own wordmark did. -->
+        <span v-else :class="textClass">{{ name }}</span>
     </span>
 </template>

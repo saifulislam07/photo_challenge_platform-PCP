@@ -19,7 +19,7 @@ defineProps<{
         class="flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-6 text-center text-foreground"
     >
         <Link :href="home().url" class="flex items-center gap-2 text-lg">
-            <AppLogoIcon wordmark />
+            <AppLogoIcon />
         </Link>
 
         <p class="text-6xl font-semibold text-muted-foreground tabular-nums">

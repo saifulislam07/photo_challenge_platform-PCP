@@ -179,7 +179,7 @@ const howItWorks = [
                     class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4"
                 >
                     <span class="flex items-center gap-2 text-lg">
-                        <AppLogoIcon wordmark />
+                        <AppLogoIcon />
                     </span>
 
                     <nav class="flex items-center gap-1">

@@ -30,9 +30,19 @@
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        {{-- The favicon an admin set on Settings -> General, when there is
+             one. The starter kit's static files are the fallback, so an
+             install that has never uploaded one still has an icon rather than
+             a browser default. Browsers cache favicons hard: a change here
+             usually needs a shift-reload before it shows. --}}
+        @if ($favicon = config('admin-kit.brand.favicon'))
+            <link rel="icon" href="{{ asset($favicon) }}">
+            <link rel="apple-touch-icon" href="{{ asset($favicon) }}">
+        @else
+            <link rel="icon" href="/favicon.ico" sizes="any">
+            <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+            <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        @endif
 
         {{-- Share preview. Rendered here rather than from Vue because the
              crawlers that read these do not run JavaScript -- a page that sets

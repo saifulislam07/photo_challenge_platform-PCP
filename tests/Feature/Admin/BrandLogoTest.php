@@ -62,14 +62,21 @@ class BrandLogoTest extends AdminTestCase
      * does at boot. The test app boots once, so without this the assertions
      * would run against config from before the save.
      */
-    private function saveBrand(int $logoId, string $siteName = 'PhotoChallenge'): void
-    {
+    private function saveBrand(
+        int $logoId,
+        string $siteName = 'PhotoChallenge',
+        ?int $faviconId = null,
+    ): void {
         $settings = $this->app->make(SettingsManager::class);
 
         $settings->saveGroup(
             'general',
-            ['site_name' => $siteName, 'logo_media_id' => $logoId],
-            ['logo_media_id' => 'integer'],
+            [
+                'site_name' => $siteName,
+                'logo_media_id' => $logoId,
+                'favicon_media_id' => $faviconId,
+            ],
+            ['logo_media_id' => 'integer', 'favicon_media_id' => 'integer'],
         );
 
         $settings->applyRuntimeBrandConfig();
@@ -157,6 +164,36 @@ class BrandLogoTest extends AdminTestCase
         $this->get('/')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('name', 'Fallback Name'));
+    }
+
+    // -- the favicon ---------------------------------------------------------
+
+    /**
+     * The same gap the logo had: the admin panel rendered the saved favicon
+     * and the public site kept the starter kit's static /favicon.ico.
+     */
+    public function test_the_public_head_uses_the_saved_favicon()
+    {
+        $logo = $this->uploadedLogo();
+        $favicon = $this->uploadedLogo();
+
+        $this->saveBrand($logo, 'PhotoChallenge', $favicon);
+
+        $html = (string) $this->get('/')->assertOk()->getContent();
+
+        $this->assertStringContainsString('rel="icon"', $html);
+        $this->assertStringNotContainsString('/favicon.ico', $html);
+    }
+
+    /**
+     * An install that has never uploaded one keeps an icon rather than
+     * falling back to the browser's blank page mark.
+     */
+    public function test_no_saved_favicon_leaves_the_static_files()
+    {
+        $html = (string) $this->get('/')->assertOk()->getContent();
+
+        $this->assertStringContainsString('/favicon.ico', $html);
     }
 
     /**
