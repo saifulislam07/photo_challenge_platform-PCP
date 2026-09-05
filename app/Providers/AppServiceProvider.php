@@ -16,6 +16,9 @@ use App\Models\User;
 use App\Observers\Admin\ContactMessageObserver;
 use App\Observers\ExhibitionObserver;
 use App\Observers\PointsLogEntryObserver;
+use App\Services\Payments\Gateways\BkashGateway;
+use App\Services\Payments\Gateways\FakeGateway;
+use App\Services\Payments\PaymentGateway;
 use App\Support\Admin\DatabaseMenuSource;
 use App\Support\Admin\IntegrationSettings;
 use App\Support\Admin\MenuManager;
@@ -43,6 +46,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Phase 10: the purchase flow is written against PaymentGateway, so
+        // adding SSLCommerz later is a driver and a config value rather than a
+        // second copy of the flow. The fake driver refuses to run in
+        // production, so a missing PAYMENT_GATEWAY cannot quietly start giving
+        // subscriptions away on a live install.
+        $this->app->bind(PaymentGateway::class, fn (): PaymentGateway => match (
+            (string) config('services.payment_gateway')
+        ) {
+            'bkash' => new BkashGateway,
+            default => new FakeGateway,
+        });
+
         $this->registerAdminKit();
     }
 

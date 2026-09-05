@@ -9,6 +9,7 @@ use App\Http\Controllers\ExhibitionController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeaderboardController;
+use App\Http\Controllers\MembershipController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PhotographerController;
 use App\Http\Controllers\Settings\NotificationPreferenceController;
@@ -40,6 +41,17 @@ Route::get('robots.txt', fn () => response(
 // who would rather not appear switches it off in their settings, and that
 // hides everything they have uploaded rather than only what comes next.
 Route::get('feed', FeedController::class)->name('feed');
+
+// Membership (Phase 10). The pricing page is public -- somebody deciding
+// whether to join should see what it costs without an account first.
+Route::get('membership', [MembershipController::class, 'index'])->name('membership.index');
+
+// Where a gateway returns the member. Outside the auth group on purpose: the
+// session can lapse while they are on the gateway's own page, and losing a
+// completed payment to a login redirect would be the worst possible bug here.
+// Nothing is trusted from the request -- the driver re-asks the gateway.
+Route::get('membership/callback/{gateway}', [MembershipController::class, 'callback'])
+    ->name('membership.callback');
 
 Route::get('leaderboard', [LeaderboardController::class, 'index'])->name('leaderboard');
 
@@ -82,6 +94,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Notifications (Phase 9). Reading the list does not mark anything read --
     // an inbox that empties itself the moment you glance at it loses things.
+    Route::post('membership/{plan:slug}/checkout', [MembershipController::class, 'checkout'])
+        ->middleware('throttle:6,1')
+        ->name('membership.checkout');
+
+    Route::get('settings/subscription', [MembershipController::class, 'show'])
+        ->name('subscription.edit');
+    Route::post('settings/subscription/{subscription}/cancel', [MembershipController::class, 'cancel'])
+        ->name('subscription.cancel');
+
     Route::get('settings/notifications', [NotificationPreferenceController::class, 'edit'])
         ->name('notification-preferences.edit');
     Route::patch('settings/notifications', [NotificationPreferenceController::class, 'update'])

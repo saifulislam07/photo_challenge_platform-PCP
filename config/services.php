@@ -35,4 +35,25 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Payment gateways (Phase 10)
+    |--------------------------------------------------------------------------
+    |
+    | No defaults. An unconfigured install throws in the driver rather than
+    | sending empty credentials to a live endpoint -- and the same reasoning
+    | that keeps SUPER_ADMIN_PASSWORD out of .env.example keeps these out too.
+    |
+    */
+
+    'payment_gateway' => env('PAYMENT_GATEWAY', 'fake'),
+
+    'bkash' => [
+        'base_url' => env('BKASH_BASE_URL'),
+        'username' => env('BKASH_USERNAME'),
+        'password' => env('BKASH_PASSWORD'),
+        'app_key' => env('BKASH_APP_KEY'),
+        'app_secret' => env('BKASH_APP_SECRET'),
+    ],
+
 ];

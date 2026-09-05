@@ -810,6 +810,73 @@ cost nothing on a partial reload that did not ask for them, and nothing at all
 for a visitor — for whom the shared prop is null and the component renders
 nothing. A bell with nothing behind it is a button that lies.
 
+### Membership and payments
+
+**A plan buys room to work, never a better place on the board.** Extra
+exhibition drafts, no advertising, profile customisation — and nothing else.
+Points come from uploading and selection comes from a judging panel, and no
+amount of money moves either. A leaderboard that can be bought is worthless to
+everybody who did not buy it, so the benefit list in `App\Support\Benefits` is
+closed and a test asserts nothing in it touches standing.
+
+#### Three tables, three questions
+
+`membership_plans` is what is on sale, `user_subscriptions` is who currently has
+what, and `payments` is what money actually moved. They change at different
+rates, which is why they are not one table. Prices are **minor units (poisha),
+never a float** — money in a float is a rounding error waiting for a support
+ticket.
+
+**A subscription's benefits are copied at purchase, not read through the plan.**
+Editing a plan today must not change what somebody bought last month, in either
+direction.
+
+#### The gateway is an interface
+
+Everything above `App\Services\Payments\PaymentGateway` — the service, the
+controller, the pages — is written against three methods, so SSLCommerz is a
+driver and a config value rather than a second copy of the purchase flow.
+bKash Tokenized Checkout is the first driver; `FakeGateway` serves local
+development and the suite, and **refuses to run in production** since its whole
+job is handing out subscriptions without payment.
+
+**The callback is never trusted.** bKash returns the member to a URL of our
+choosing carrying a `paymentID` and a status, both of which are just query
+parameters anyone could type. `verify()` ignores the status entirely and calls
+`/execute` against bKash, treating bKash's own answer as the only one that
+counts. Credentials have **no defaults** — an unconfigured install throws rather
+than sending empty strings to a live endpoint.
+
+#### Ordering, and the races it survives
+
+The subscription row is written **before** the member reaches the gateway.
+Gateways call back before the browser returns, and without a row already there,
+a callback has nothing to find.
+
+Settling is **idempotent**. Gateways retry webhooks, members refresh callback
+pages, and a browser return can race a webhook for the same payment — settling
+twice must not extend a membership twice. A unique key on
+`(gateway, reference)` makes the database refuse a duplicate rather than the
+application remembering to check.
+
+The callback route sits **outside the auth group**: a session can lapse while
+the member is on the gateway's own page, and losing a completed payment to a
+login redirect would be the worst bug in this feature.
+
+#### Time already paid for
+
+Renewing early **stacks** onto the remaining term. Somebody who renews three
+days early keeps those three days; starting from today would quietly charge them
+for time they had already bought. Cancelling **leaves the end date alone** — they
+paid to the end of the term, and taking the remainder back would be theft.
+
+`isCurrent()` checks the clock, so a lapsed membership stops granting benefits
+the moment it lapses. `subscriptions:expire` is housekeeping so the admin panel
+and the member's page show the truth, not the thing that enforces it.
+
+Two overlapping subscriptions grant **the better of each** — integers add,
+booleans OR. Buying a second plan must never take a benefit away.
+
 ### Settings
 
 Key/value rows in `settings`, cached, read through the global `setting()`

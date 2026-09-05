@@ -97,3 +97,12 @@ Schedule::command('notifications:rank-changes')
     ->dailyAt('02:00')
     ->timezone(config('app.timezone'))
     ->withoutOverlapping();
+
+// Membership (Phase 10). Housekeeping only -- isCurrent() already checks the
+// clock, so a lapsed membership stops granting benefits when it lapses rather
+// than when this runs. This keeps the admin panel and the member's own page
+// from showing a stale "active".
+Schedule::command('subscriptions:expire')
+    ->dailyAt('03:00')
+    ->timezone(config('app.timezone'))
+    ->withoutOverlapping();

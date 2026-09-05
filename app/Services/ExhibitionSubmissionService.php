@@ -8,6 +8,7 @@ use App\Enums\SubmissionStatus;
 use App\Models\Exhibition;
 use App\Models\ExhibitionSubmission;
 use App\Models\User;
+use App\Support\Benefits;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +39,22 @@ class ExhibitionSubmissionService
             ->drafts()
             ->count();
 
-        return max(0, $exhibition->maxDraftsPerUser() - $held);
+        return max(0, $this->draftAllowance($exhibition, $user) - $held);
+    }
+
+    /**
+     * How many drafts this member may hold here: the exhibition's limit plus
+     * anything their membership adds.
+     */
+    public function draftAllowance(Exhibition $exhibition, User|int $user): int
+    {
+        $model = $user instanceof User ? $user : User::query()->find($user);
+
+        $extra = $model === null
+            ? 0
+            : app(BenefitService::class)->amount($model, Benefits::EXTRA_DRAFTS);
+
+        return $exhibition->maxDraftsPerUser() + $extra;
     }
 
     public function canStartDraft(Exhibition $exhibition, User|int $user, ?CarbonImmutable $at = null): bool

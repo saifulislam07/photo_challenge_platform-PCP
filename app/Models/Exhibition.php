@@ -188,6 +188,14 @@ class Exhibition extends Model implements HasMedia
      * How many drafts one member may hold here, falling back to the site-wide
      * default when this exhibition does not set its own.
      */
+    /**
+     * The base limit, before anything a member has bought.
+     *
+     * Per-user entitlements are deliberately not resolved here: an Exhibition
+     * does not know who is asking, and a method that silently depended on the
+     * authenticated user would give different answers in a queue worker than
+     * in a request. ExhibitionSubmissionService adds the member's share.
+     */
     public function maxDraftsPerUser(): int
     {
         return $this->max_drafts_per_user ?? ExhibitionSettings::maxDraftsPerUser();
