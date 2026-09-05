@@ -82,6 +82,21 @@ return Application::configure(basePath: dirname(__DIR__))
         // priority list is written in terms of the contract, and naming the
         // concrete class silently matches nothing, which lands the middleware
         // at the end of the list -- after the very thing it has to precede.
+        // Phase 12: behind a load balancer the app sees the balancer's
+        // address and the balancer's scheme, not the client's. Without this
+        // every generated URL comes out http:// behind TLS termination, and --
+        // worse -- every IP-keyed rate limiter counts the whole internet into
+        // one bucket, which is the same as having none.
+        //
+        // at: '*' is correct only because the app is never reachable except
+        // through the balancer. Expose it directly and a spoofed
+        // X-Forwarded-For defeats all of those limiters.
+        $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_FOR
+            | Request::HEADER_X_FORWARDED_HOST
+            | Request::HEADER_X_FORWARDED_PORT
+            | Request::HEADER_X_FORWARDED_PROTO
+            | Request::HEADER_X_FORWARDED_AWS_ELB);
+
         $middleware->prependToPriorityList(
             before: AuthenticatesRequests::class,
             prepend: SetAdminGuard::class,

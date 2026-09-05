@@ -120,6 +120,34 @@ class FortifyServiceProvider extends ServiceProvider
     {
         RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)->by((string) $request->ip()));
 
+        // Password endpoints Fortify ships without a limiter of their own
+        // (Phase 12's rate-limit review found these unthrottled).
+        //
+        // Tight, and keyed on the IP because none of them have an
+        // authenticated member to key on -- or, for password confirmation,
+        // because the whole point is that identity is what is being proved.
+        RateLimiter::for(
+            'password-request',
+            // Unthrottled this is a way to mail somebody else's inbox on
+            // demand, and a way to learn which addresses have accounts.
+            fn (Request $request) => Limit::perMinute(5)->by((string) $request->ip()),
+        );
+
+        RateLimiter::for(
+            'password-reset',
+            // A reset token is a secret in a URL, and this is where guesses at
+            // one would be spent.
+            fn (Request $request) => Limit::perMinute(5)->by((string) $request->ip()),
+        );
+
+        RateLimiter::for(
+            'password-confirm',
+            // The gate in front of 2FA changes and passkey removal, so this is
+            // where somebody with a stolen session tries passwords.
+            fn (Request $request) => Limit::perMinute(6)
+                ->by((string) ($request->user()?->getKey() ?? $request->ip())),
+        );
+
         $this->app->booted(function (): void {
             $routes = Route::getRoutes();
 
@@ -129,7 +157,16 @@ class FortifyServiceProvider extends ServiceProvider
             // it first is idempotent and costs one pass over the route list.
             $routes->refreshNameLookups();
 
-            $routes->getByName('register.store')?->middleware('throttle:register');
+            $throttled = [
+                'register.store' => 'register',
+                'password.email' => 'password-request',
+                'password.update' => 'password-reset',
+                'password.confirm.store' => 'password-confirm',
+            ];
+
+            foreach ($throttled as $name => $limiter) {
+                $routes->getByName($name)?->middleware("throttle:{$limiter}");
+            }
         });
     }
 }

@@ -9,7 +9,11 @@ Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', '/settings/profile');
 
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
+    // Throttled like the daily upload: this accepts an avatar, so it is a
+    // file-upload endpoint whichever menu it happens to live under.
+    Route::patch('settings/profile', [ProfileController::class, 'update'])
+        ->middleware('throttle:photo-upload')
+        ->name('profile.update');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

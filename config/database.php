@@ -44,11 +44,35 @@ return [
             'transaction_mode' => 'DEFERRED',
         ],
 
+        /*
+         * Read/write split (Phase 12).
+         *
+         * Both halves point at the same host until DB_READ_HOST is set, so
+         * adding a replica is one environment variable rather than a code
+         * change -- and the shape is here now precisely so that nothing has to
+         * be restructured under load, which is when it would be attempted.
+         *
+         * 'sticky' matters more than it looks. A member who uploads and is
+         * redirected to "your photo is in" must not have that page answered by
+         * a replica two hundred milliseconds behind, or they are told their
+         * upload did not happen. Sticky keeps the rest of a request on the
+         * primary once it has written; anything that outlives a request and
+         * needs its own write must say so -- see docs/scaling-notes.md.
+         */
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),
-            'host' => env('DB_HOST', '127.0.0.1'),
-            'port' => env('DB_PORT', '3306'),
+
+            'read' => [
+                'host' => [env('DB_READ_HOST', env('DB_HOST', '127.0.0.1'))],
+                'port' => env('DB_READ_PORT', env('DB_PORT', '3306')),
+            ],
+            'write' => [
+                'host' => [env('DB_HOST', '127.0.0.1')],
+                'port' => env('DB_PORT', '3306'),
+            ],
+            'sticky' => true,
+
             'database' => env('DB_DATABASE', 'laravel'),
             'username' => env('DB_USERNAME', 'root'),
             'password' => env('DB_PASSWORD', ''),

@@ -82,9 +82,19 @@ return [
 
     /*
      * This queue will be used to generate derived and responsive images.
-     * Leave empty to use the default queue.
+     *
+     * 'media', not empty. config/horizon.php runs a supervisor-media on
+     * exactly this queue, with a 300-second timeout and 512MB, precisely so a
+     * backlog of conversions cannot sit in front of notifications and point
+     * credits on the default queue.
+     *
+     * Left empty -- the package default -- conversions land on 'default'
+     * instead: supervisor-media then idles with nothing to do while the very
+     * starvation it exists to prevent happens on the other supervisor. Found
+     * in Phase 12's review; the Horizon comment had been describing an
+     * arrangement the configuration did not actually produce.
      */
-    'queue_name' => env('MEDIA_QUEUE', ''),
+    'queue_name' => env('MEDIA_QUEUE', 'media'),
 
     /*
      * Synchronous by default -- the admin panel's upload response should

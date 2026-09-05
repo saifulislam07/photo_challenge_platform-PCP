@@ -1055,6 +1055,79 @@ without the declaration every `composer require` fails on a dependency that
 production satisfies fine. It states what the deploy target has, which is what
 that setting is for.
 
+## Running on more than one server
+
+Full detail in [docs/deployment-guide.md](docs/deployment-guide.md). The claim
+this section makes is asserted by
+`tests/Feature/Infrastructure/StatelessTest.php` rather than left as prose —
+every check there is about the same failure, state written to one machine's
+local disk, which works perfectly on one server and breaks on two in ways that
+look random.
+
+### Four things before the second server
+
+| Concern | Setting | What breaks without it |
+| --- | --- | --- |
+| Sessions | `SESSION_DRIVER=redis` | Logged out on every other request |
+| Cache | `CACHE_STORE=redis` | Each server has its own leaderboard and they disagree |
+| Queue | `QUEUE_CONNECTION=redis` | Image conversion happens in the web request |
+| Media | `MEDIA_DISK=s3` | **Data loss.** An upload handled by A is a 404 from B |
+
+`MEDIA_DISK` is the one to check twice: the other three fail loudly, and this
+one works fine in testing and starts losing photographs the day a second server
+appears. `AWS_URL` is the **CDN** hostname, not the bucket's — leaving it unset
+serves every photograph from the origin and pays egress on all of it.
+
+### Read/write split
+
+`config/database.php` carries the `read`/`write` shape with both halves pointed
+at the same host, so a replica is one environment variable (`DB_READ_HOST`)
+rather than a restructure under load. **`sticky` is on**: a member who uploads
+and is redirected to "your photo is in" must not have that page answered by a
+replica two hundred milliseconds behind and be told their upload did not
+happen.
+
+### One image, three commands
+
+`compose.yaml` runs `app`, `worker` and `scheduler` from the **same build**, so
+a deploy cannot leave the worker running last week's job classes against this
+week's database. `--scale app=N` is the whole of horizontal scaling.
+
+**The scheduler is never scaled.** Two of them means
+`points:deduct-missed-uploads` runs twice and members lose points they did not
+lose. `withoutOverlapping()` guards a slow run overlapping the next tick on one
+machine; it does not guard two machines starting at the same second.
+
+Octane runs FrankenPHP here — which is also why it has never run on the Windows
+development box, and why the Dockerfile is written from documentation rather
+than from a build that happened on this machine.
+
+### What the review found
+
+Two real defects, neither of which was visible from reading the config:
+
+**Image conversions were on the wrong queue.** `media-library.queue_name`
+defaulted to `''`, so conversions landed on `default` — while
+`supervisor-media`, which exists specifically to keep multi-minute conversions
+away from notifications and point credits, sat idle on a queue nothing
+published to. The Horizon comment had been describing an arrangement the
+configuration did not produce. Now `MEDIA_QUEUE=media`, pinned by a test that
+checks some supervisor actually consumes whatever queue conversions use.
+
+**Four write endpoints had no rate limit.** The three password endpoints
+Fortify ships without limiters of its own — reset request (an email-bombing and
+account-enumeration tool unthrottled), reset (where token guesses are spent),
+and confirmation (the gate in front of 2FA changes, so where a stolen session
+tries passwords) — plus the avatar upload, which is a file-upload endpoint
+whichever menu it lives under.
+
+**And `trustProxies` was not configured at all**, which behind a load balancer
+means every generated URL comes out `http://` under TLS termination and, worse,
+every IP-keyed rate limiter counts the entire internet into one bucket. `at:
+'*'` is correct only because the app is never reachable except through the
+balancer; expose it directly and a spoofed `X-Forwarded-For` defeats all of
+them.
+
 ## Quality gates
 
 ```bash
