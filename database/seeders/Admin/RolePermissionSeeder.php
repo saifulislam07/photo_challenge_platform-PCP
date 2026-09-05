@@ -61,6 +61,8 @@ class RolePermissionSeeder extends Seeder
         'judging.score',
         'awards.manage',
         'comments.moderate',
+        'sponsors.manage',
+        'ads.manage',
     ];
 
     public function run(): void
@@ -103,6 +105,10 @@ class RolePermissionSeeder extends Seeder
             'judging.score',
             'awards.manage',
             'comments.moderate',
+            'sponsors.manage',
+            // Deliberately narrower than sponsors.manage: ad_code is raw
+            // markup injected into every public page, so it stays with
+            // super-admin rather than travelling with the admin role.
         ]);
 
         // Editor manages content (can write and publish pages, and needs

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdController;
 use App\Http\Controllers\AwardController;
 use App\Http\Controllers\ChallengeController;
 use App\Http\Controllers\CommunityController;
@@ -52,6 +53,11 @@ Route::get('membership', [MembershipController::class, 'index'])->name('membersh
 // Nothing is trusted from the request -- the driver re-asks the gateway.
 Route::get('membership/callback/{gateway}', [MembershipController::class, 'callback'])
     ->name('membership.callback');
+
+// Sponsor banner click-through (Phase 10). A redirect rather than a direct
+// link: a click nobody counted is a click a sponsor will not pay for, and this
+// is the only place the destination is checked before somebody is sent to it.
+Route::get('ads/{slot}/click', [AdController::class, 'click'])->name('ads.click');
 
 Route::get('leaderboard', [LeaderboardController::class, 'index'])->name('leaderboard');
 

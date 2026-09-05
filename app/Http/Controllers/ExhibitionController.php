@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\AdPosition;
 use App\Http\Requests\ExhibitionSubmissionRequest;
 use App\Models\Comment;
 use App\Models\Exhibition;
 use App\Models\ExhibitionSubmission;
 use App\Models\Like;
+use App\Services\AdService;
 use App\Services\CommunityService;
 use App\Services\ExhibitionSubmissionService;
 use App\Services\JudgingService;
@@ -185,6 +187,9 @@ class ExhibitionController extends Controller
             ],
             'entries' => $entries,
             'voting_open' => app(CommunityService::class)->votingIsOpen($exhibition),
+            // Before or after the wall, never between the photographs on it --
+            // see AdPosition, which deliberately has no in-grid position.
+            'ads' => app(AdService::class)->payloadFor([AdPosition::GalleryPage], $viewer),
             'og' => (new OpenGraph(
                 title: $exhibition->title.' — '.$exhibition->theme,
                 description: $exhibition->description ?? __('The selected work from this exhibition.'),

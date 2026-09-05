@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\AdSlotController;
 use App\Http\Controllers\Admin\Auth\AdminAuthController;
 use App\Http\Controllers\Admin\Auth\ForgotPasswordController;
 use App\Http\Controllers\Admin\Auth\ResetPasswordController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\Settings\IntegrationSettingsController;
 use App\Http\Controllers\Admin\Settings\SettingsController;
+use App\Http\Controllers\Admin\SponsorController;
 use App\Http\Controllers\Admin\TwoFactorController;
 use App\Http\Controllers\Admin\UploadCalendarController;
 use App\Http\Controllers\Admin\UserController;
@@ -238,6 +240,35 @@ Route::prefix((string) config('admin-kit.route.prefix'))
                         Route::post('/', [YearlyAwardController::class, 'store'])->name('store');
                         Route::put('{award}', [YearlyAwardController::class, 'update'])->name('update');
                         Route::delete('{award}', [YearlyAwardController::class, 'destroy'])->name('destroy');
+                    });
+
+                // Sponsors (Phase 10): who is backing the platform.
+                Route::middleware('checkpermission:sponsors.manage')
+                    ->prefix('sponsors')
+                    ->name('sponsors.')
+                    ->group(function (): void {
+                        Route::get('/', [SponsorController::class, 'index'])->name('index');
+                        Route::get('create', [SponsorController::class, 'create'])->name('create');
+                        Route::post('/', [SponsorController::class, 'store'])->name('store');
+                        Route::get('{sponsor}/edit', [SponsorController::class, 'edit'])->name('edit');
+                        Route::put('{sponsor}', [SponsorController::class, 'update'])->name('update');
+                        Route::delete('{sponsor}', [SponsorController::class, 'destroy'])->name('destroy');
+                    });
+
+                // Ad slots (Phase 10). A narrower permission than sponsors on
+                // purpose: ad_code is raw markup injected into every public
+                // page in its position, which is a higher bar than recording
+                // who is paying for it.
+                Route::middleware('checkpermission:ads.manage')
+                    ->prefix('ad-slots')
+                    ->name('ad-slots.')
+                    ->group(function (): void {
+                        Route::get('/', [AdSlotController::class, 'index'])->name('index');
+                        Route::get('create', [AdSlotController::class, 'create'])->name('create');
+                        Route::post('/', [AdSlotController::class, 'store'])->name('store');
+                        Route::get('{adSlot}/edit', [AdSlotController::class, 'edit'])->name('edit');
+                        Route::put('{adSlot}', [AdSlotController::class, 'update'])->name('update');
+                        Route::delete('{adSlot}', [AdSlotController::class, 'destroy'])->name('destroy');
                     });
 
                 // The judging panel (Phase 6) -- what the `judge` role reaches.

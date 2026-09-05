@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\AdPosition;
 use App\Models\Badge;
 use App\Models\Exhibition;
 use App\Models\ExhibitionSubmission;
 use App\Models\PhotoUpload;
 use App\Models\User;
 use App\Models\YearlyAward;
+use App\Services\AdService;
 use App\Services\BadgeService;
 use App\Services\DailyUploadService;
 use App\Services\LeaderboardService;
@@ -56,6 +58,7 @@ class HomeController extends Controller
         private readonly PointCalculationService $points,
         private readonly StreakService $streaks,
         private readonly BadgeService $badges,
+        private readonly AdService $ads,
     ) {}
 
     public function __invoke(Request $request): Response
@@ -76,6 +79,9 @@ class HomeController extends Controller
             // Null for a visitor: the hero then sells the platform instead of
             // reporting on a membership they do not have.
             'standing' => $this->standing($request),
+            // Named, not resolved wholesale: a slot counts as shown when it
+            // reaches a page with somewhere to put it.
+            'ads' => $this->ads->payloadFor([AdPosition::HomeTopBanner], $request->user()),
             'og' => (new OpenGraph(
                 title: (string) config('app.name'),
                 description: __('A photography community: one photo a day, a monthly theme, and a wall for the work that wins.'),

@@ -2,6 +2,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Award, Heart, MessageCircle, Users, Vote } from '@lucide/vue';
 import { computed, reactive, ref } from 'vue';
+import AdSlot from '@/components/AdSlot.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import Lightbox from '@/components/Lightbox.vue';
@@ -332,6 +333,9 @@ const lightboxAt = ref<number | null>(null);
                 </figcaption>
             </figure>
         </div>
+
+        <!-- After the wall, never between the photographs on it. -->
+        <AdSlot position="gallery_page" />
 
         <Lightbox
             :slides="entries"

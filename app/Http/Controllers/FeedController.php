@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\AdPosition;
 use App\Models\Like;
 use App\Models\PhotoUpload;
+use App\Services\AdService;
 use App\Support\OpenGraph;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -23,6 +25,8 @@ use Inertia\Response;
  */
 class FeedController extends Controller
 {
+    public function __construct(private readonly AdService $ads) {}
+
     public function __invoke(Request $request): Response
     {
         $viewer = $request->user();
@@ -62,6 +66,7 @@ class FeedController extends Controller
 
         return Inertia::render('Feed', [
             'uploads' => $uploads,
+            'ads' => $this->ads->payloadFor([AdPosition::FeedInline], $viewer),
             'og' => (new OpenGraph(
                 title: __('Today'),
                 description: __('One photograph a day, from everybody shooting today.'),

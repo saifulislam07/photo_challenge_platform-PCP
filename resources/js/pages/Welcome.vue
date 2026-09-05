@@ -2,6 +2,7 @@
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { Camera, Medal, Trophy } from '@lucide/vue';
 import { computed } from 'vue';
+import AdSlot from '@/components/AdSlot.vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import BadgeChip from '@/components/BadgeChip.vue';
 import Countdown from '@/components/Countdown.vue';
@@ -226,6 +227,7 @@ const howItWorks = [
             </header>
 
             <main class="mx-auto w-full max-w-6xl flex-1 px-6 py-12">
+                <AdSlot position="home_top_banner" class="mb-8" />
                 <!-- Hero, for a member: their standing, not a pitch ------- -->
                 <section
                     v-if="standing"

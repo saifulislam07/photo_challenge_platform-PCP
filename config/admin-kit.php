@@ -336,6 +336,18 @@ return [
                 'permission' => 'awards.manage',
             ],
             [
+                'label' => 'Sponsors',
+                'icon' => 'handshake',
+                'route' => 'admin.sponsors.index',
+                'permission' => 'sponsors.manage',
+            ],
+            [
+                'label' => 'Ad Slots',
+                'icon' => 'megaphone',
+                'route' => 'admin.ad-slots.index',
+                'permission' => 'ads.manage',
+            ],
+            [
                 'label' => 'Backups',
                 'icon' => 'database',
                 'route' => 'admin.backups.index',

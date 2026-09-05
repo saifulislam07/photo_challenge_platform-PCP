@@ -877,6 +877,66 @@ and the member's page show the truth, not the thing that enforces it.
 Two overlapping subscriptions grant **the better of each** — integers add,
 booleans OR. Buying a second plan must never take a benefit away.
 
+### Advertising and sponsors
+
+Five positions, defined as an enum (`App\Enums\AdPosition`) because the Vue
+component takes a position as a string and an open list would let a typo render
+nothing forever. **Note what is absent: there is no position inside the
+exhibition gallery grid.** Ads run before or after the wall, never between the
+photographs on it — an advertisement in the middle of exhibited work is
+disrespectful to the photographer whose work it interrupts, and a test asserts
+no such position exists.
+
+A **sponsor** is separate from the ad slots it runs. A sponsorship is a
+relationship with contract dates that outlives any one campaign, and folding
+them together would mean re-entering the contract every time the artwork
+changed. Deleting a sponsor **nulls** its slots rather than cascading, so
+banners keep running unattributed instead of vanishing from every page.
+
+#### Two permissions, not one
+
+`sponsors.manage` travels with the admin role; **`ads.manage` does not**.
+`ad_code` is raw markup injected into every public page in its position, which
+is a higher bar than recording who is paying for it, so it stays with
+super-admin. `link_url` is restricted to `http(s)` in both the form request and
+the redirect controller — an admin account is exactly what an attacker wants,
+and a `javascript:` destination stored here would be a stored XSS.
+
+#### Counting
+
+Impressions are **buffered in the cache and flushed every five minutes**
+(`ads:flush-stats`). An `UPDATE` per page view per slot would put a write — and
+a row lock on the same handful of rows — in front of the busiest pages on the
+platform, to maintain a number nobody reads in real time. The flush uses
+`increment()` on the query builder, so two workers flushing at once add rather
+than overwriting each other.
+
+**Each page names the positions it renders**, rather than the service resolving
+all five. That is what keeps impressions honest: a slot counts as shown when it
+reaches a page with somewhere to put it, not because it happened to be live
+while an unrelated page loaded. A sponsor pays against this number.
+
+Clicks go through a counting redirect rather than a direct link — a click nobody
+counted is a click a sponsor will not pay for.
+
+#### Rendering
+
+A slot missing its code or its banner is **skipped, not rendered as an empty
+box**: an admin can save a half-finished slot because they are working on it,
+but it must never reach a page as a hole where an advertisement was meant to be.
+The same is true of an ad-free member — the component renders nothing at all, no
+reserved space and no layout shift, because the page never learns there was an
+advertisement to skip.
+
+Every ad is **labelled** "Sponsored" or "Sponsored by …". A banner that does not
+say it is one is the thing readers resent most, and the label costs nothing.
+
+The choice of slot is cached for a minute per position — the same question for
+everybody who sees advertising at all — and re-checked against the model on
+read, since the cache can outlive a slot an admin just switched off. Saving in
+the admin panel clears it, so a change shows immediately rather than looking
+like a broken save.
+
 ### Settings
 
 Key/value rows in `settings`, cached, read through the global `setting()`

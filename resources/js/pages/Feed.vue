@@ -2,6 +2,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Heart, MessageCircle } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import AdSlot from '@/components/AdSlot.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import Lightbox from '@/components/Lightbox.vue';
@@ -68,6 +69,8 @@ const formatDate = (date: string) =>
             title="Today"
             description="One photograph a day, from everybody shooting today."
         />
+
+        <AdSlot position="feed_inline" />
 
         <EmptyState
             v-if="uploads.total === 0"

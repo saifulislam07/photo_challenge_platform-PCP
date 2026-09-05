@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import AdSlot from '@/components/AdSlot.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
@@ -132,6 +133,8 @@ const showPage = (page: number) =>
             </span>
             <span class="font-semibold">{{ me.points }}</span>
         </div>
+
+        <AdSlot position="leaderboard_page" />
 
         <EmptyState
             v-if="entries.total === 0"

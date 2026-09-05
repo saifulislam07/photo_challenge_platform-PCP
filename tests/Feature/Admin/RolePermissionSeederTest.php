@@ -24,11 +24,12 @@ class RolePermissionSeederTest extends AdminTestCase
 
         $this->assertSame(
             [
-                'activity-log.view', 'awards.manage', 'backups.manage', 'comments.moderate',
+                'activity-log.view', 'ads.manage', 'awards.manage', 'backups.manage', 'comments.moderate',
                 'contact-messages.delete', 'contact-messages.manage', 'contact-messages.view',
                 'dashboard.view', 'exhibitions.manage', 'exhibitions.select', 'horizon.view',
                 'judging.score', 'leaderboard.manage', 'media.manage', 'menus.manage', 'pages.create', 'pages.delete', 'pages.update',
                 'pages.view', 'permissions.manage', 'roles.manage', 'settings.integrations.manage', 'settings.manage',
+                'sponsors.manage',
                 'upload-calendars.manage', 'users.create', 'users.delete', 'users.update', 'users.view',
             ],
             Permission::query()->orderBy('name')->pluck('name')->all(),
@@ -84,6 +85,10 @@ class RolePermissionSeederTest extends AdminTestCase
                 'activity-log.view', 'backups.manage', 'horizon.view', 'upload-calendars.manage',
                 'leaderboard.manage', 'exhibitions.manage', 'exhibitions.select', 'judging.score',
                 'awards.manage', 'comments.moderate',
+                // sponsors.manage but deliberately not ads.manage: ad_code is
+                // raw markup injected into every public page, so it stays with
+                // super-admin rather than travelling with the admin role.
+                'sponsors.manage',
             ],
             $admin->permissions->pluck('name')->all(),
         );
@@ -129,7 +134,7 @@ class RolePermissionSeederTest extends AdminTestCase
         $this->runRoleSeeder();
         $this->runRoleSeeder();
 
-        $this->assertSame(28, Permission::query()->count());
+        $this->assertSame(30, Permission::query()->count());
         $this->assertSame(5, Role::query()->count());
         $this->assertSame(19, Menu::query()->count());
     }

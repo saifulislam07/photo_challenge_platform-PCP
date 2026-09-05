@@ -106,3 +106,9 @@ Schedule::command('subscriptions:expire')
     ->dailyAt('03:00')
     ->timezone(config('app.timezone'))
     ->withoutOverlapping();
+
+// Advertising (Phase 10). Counting happens in the cache on the request; this
+// moves it into the database. Every five minutes rather than hourly so the
+// numbers an admin reads are roughly current, and cheap because it touches one
+// row per slot that had any activity at all.
+Schedule::command('ads:flush-stats')->everyFiveMinutes()->withoutOverlapping();

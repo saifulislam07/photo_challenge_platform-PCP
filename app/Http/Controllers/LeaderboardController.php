@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\AdPosition;
+use App\Services\AdService;
 use App\Services\LeaderboardService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,7 +21,10 @@ use Inertia\Response;
  */
 class LeaderboardController extends Controller
 {
-    public function __construct(private readonly LeaderboardService $leaderboard) {}
+    public function __construct(
+        private readonly LeaderboardService $leaderboard,
+        private readonly AdService $ads,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -41,6 +46,7 @@ class LeaderboardController extends Controller
             : $this->leaderboard->allTime($page);
 
         return Inertia::render('Leaderboard', [
+            'ads' => $this->ads->payloadFor([AdPosition::LeaderboardPage], $request->user()),
             'scope' => $scope,
             'month' => $month,
             'months' => $months,
