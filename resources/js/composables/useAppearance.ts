@@ -67,7 +67,10 @@ const prefersDark = (): boolean => {
 const handleSystemThemeChange = () => {
     const currentAppearance = getStoredAppearance();
 
-    updateTheme(currentAppearance || 'system');
+    // The same default as everywhere else. Falling back to 'system' here would
+    // flip a member who never chose anything to light the moment their OS
+    // switched, which is not what the default says.
+    updateTheme(currentAppearance || 'dark');
 };
 
 export function initializeTheme(): void {
@@ -75,15 +78,23 @@ export function initializeTheme(): void {
         return;
     }
 
-    // Initialize theme from saved preference or default to system...
+    // Saved preference, or dark.
     const savedAppearance = getStoredAppearance();
-    updateTheme(savedAppearance || 'system');
+    // Dark rather than system: see the note on the default below.
+    updateTheme(savedAppearance || 'dark');
 
     // Set up system theme change listener...
     mediaQuery()?.addEventListener('change', handleSystemThemeChange);
 }
 
-const appearance = ref<Appearance>('system');
+/**
+ * Dark by default.
+ *
+ * A white frame competes with every photograph in it; a near-black one gets
+ * out of the way. 'system' is still selectable and light is still a full
+ * theme -- this changes only what somebody gets before they choose.
+ */
+const appearance = ref<Appearance>('dark');
 
 export function useAppearance(): UseAppearanceReturn {
     onMounted(() => {

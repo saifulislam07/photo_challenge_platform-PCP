@@ -16,7 +16,10 @@ class HandleAppearance
      */
     public function handle(Request $request, Closure $next): Response
     {
-        View::share('appearance', $request->cookie('appearance') ?? 'system');
+        // Dark by default: a white frame competes with every photograph in
+        // it. Read from the cookie first, so a member who chose light or
+        // system keeps it -- this only decides what a first visit gets.
+        View::share('appearance', $request->cookie('appearance') ?? 'dark');
 
         return $next($request);
     }
