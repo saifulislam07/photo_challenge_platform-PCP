@@ -1196,6 +1196,56 @@ the npm side is deliberate: the low and moderate findings in a front-end tree
 are overwhelmingly dev-only transitive packages that never reach a browser, and
 a gate that cries wolf is one people learn to skip.
 
+## The API
+
+`/api/v1`, bearer tokens, for the Flutter client. Full endpoint table and the
+versioning rules in [docs/api-versioning.md](docs/api-versioning.md).
+
+**The controllers are thin on purpose.** Every rule lives in the same service
+the web application uses -- `PhotoUploadRequest` is literally the same form
+request the web upload runs -- so a client talking to the API cannot get a
+different answer from one posting the form. That is what the service layer has
+been for since Phase 3.
+
+**Sanctum's stateful domain list is deliberately empty.** Stateful domains
+exist for a cross-origin SPA sharing this application's session cookie; there
+is no such SPA here. Leaving the default in place would mean any request with a
+matching Host header is authenticated from the session -- an authentication
+path with no consumer, which is a surface rather than a feature.
+
+### One error shape
+
+```json
+{ "message": "...", "code": "validation_failed", "errors": { "photo": ["..."] } }
+```
+
+`errors` appears **only** on a 422, so its presence is the signal. **Branch on
+`code`, never on `message`** -- the message is for a person and may be
+translated. The codes are deliberately coarse: a code is for deciding what to
+*do*, and one per failure mode would be a second vocabulary to keep in step
+with the first.
+
+Two things worth knowing about the exception handler: `respond()` **overwrites
+rather than stacks**, so the API shape and the Inertia error page share one
+callback. Registering them separately silently dropped the first, which is how
+the `code` key was missing from every response until the tests caught it.
+
+### Conventions
+
+snake_case, matching the Inertia payloads already in use. ISO 8601 timestamps
+with an offset. Images arrive as `{thumbnail, medium, original}` rather than one
+URL -- a list wants the thumbnail and only a full-screen view should pull the
+original, and handing a client one URL makes that decision for it. A field
+carrying markup is named `description_html`, because a field called
+`description` that turns out to be HTML is how a client ends up printing tags
+to a user.
+
+### Not built yet
+
+Push notifications (Phase 15 adds FCM; the in-app list is the only mobile
+channel today), token expiry with a refresh path, and Scribe. All three are
+listed in the versioning doc rather than implied to exist.
+
 ## Quality gates
 
 ```bash

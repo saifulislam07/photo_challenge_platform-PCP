@@ -8,11 +8,13 @@ use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use App\Support\Admin\AdminKitRoutes;
+use App\Support\ApiErrorCode;
 use App\Support\ErrorPages;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -31,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withEvents(discover: false)
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function (): void {
@@ -121,8 +124,30 @@ return Application::configure(basePath: dirname(__DIR__))
         // ...and Inertia-rendered ones for the public site, so a 404 keeps the
         // navigation, the theme and the way back rather than dropping somebody
         // onto a bare Symfony page with no exit.
+        // One respond() callback, not two: registering it twice overwrites
+        // rather than stacking, so the API shape and the Inertia page have to
+        // share the entry point.
         $exceptions->respond(function (Response $response, Throwable $e, Request $request): Response {
             $status = $response->getStatusCode();
+
+            // Phase 14: one error shape for the whole API, so a client writes
+            // one handler instead of matching on prose.
+            //
+            //   { "message": ..., "code": ..., "errors": { field: [...] } }
+            //
+            // `errors` appears only on a 422. `code` is the machine-readable
+            // half: the message is for a person and may be translated, and a
+            // client switching on it would break under a different locale.
+            if ($request->is('api/*') && $response instanceof JsonResponse) {
+                /** @var array<string, mixed> $original */
+                $original = (array) $response->getData(true);
+
+                return $response->setData([
+                    'message' => $original['message'] ?? __('Something went wrong.'),
+                    'code' => ApiErrorCode::for($status, $e),
+                    ...(isset($original['errors']) ? ['errors' => $original['errors']] : []),
+                ]);
+            }
 
             // The admin renderer has already had its turn, JSON clients want
             // JSON, and a stack trace in local development is worth far more
