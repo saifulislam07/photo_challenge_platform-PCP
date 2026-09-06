@@ -45,7 +45,7 @@ const columns = computed(() => [
         class="border-t border-sidebar-border/70 bg-background dark:border-sidebar-border"
     >
         <div
-            class="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-12 md:flex-row md:justify-between"
+            class="mx-auto flex w-full max-w-page flex-col gap-10 px-6 py-12 md:flex-row md:justify-between"
         >
             <!-- The brand block. With no uploaded logo the name carries it on
                  its own, the same way it does in the header. -->
@@ -94,7 +94,7 @@ const columns = computed(() => [
 
         <div class="border-t border-sidebar-border/40">
             <div
-                class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-5 text-sm text-muted-foreground"
+                class="mx-auto flex w-full max-w-page flex-wrap items-center justify-between gap-3 px-6 py-5 text-sm text-muted-foreground"
             >
                 <span>&copy; {{ year }} {{ name }}</span>
 

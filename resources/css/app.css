@@ -13,6 +13,22 @@
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
+    /*
+     * The content width, in one place.
+     *
+     * Every page shell used its own -- 4xl on membership, 6xl on the landing
+     * page and the footer, 7xl in the app shell -- so the site changed width
+     * as you moved through it. `max-w-page` is now the answer everywhere, and
+     * widening or narrowing the whole site is this one line.
+     *
+     * Wide, because the grids are photographs: at 1152px the gallery fits
+     * three columns and the fourth is wasted margin. Text blocks inside it
+     * still set their own narrower max-width -- a 1440px paragraph is
+     * unreadable, and the container being wide is not permission for prose to
+     * be.
+     */
+    --container-page: 1440px;
+
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);

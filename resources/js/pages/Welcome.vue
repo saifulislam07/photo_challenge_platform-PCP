@@ -176,7 +176,7 @@ const howItWorks = [
                 class="border-b border-sidebar-border/70 dark:border-sidebar-border"
             >
                 <div
-                    class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4"
+                    class="mx-auto flex w-full max-w-page items-center justify-between gap-4 px-6 py-4"
                 >
                     <span class="flex items-center gap-2 text-lg">
                         <AppLogoIcon />
@@ -226,7 +226,7 @@ const howItWorks = [
                 </div>
             </header>
 
-            <main class="mx-auto w-full max-w-6xl flex-1 px-6 py-12">
+            <main class="mx-auto w-full max-w-page flex-1 px-6 py-12">
                 <AdSlot position="home_top_banner" class="mb-8" />
                 <!-- Hero, for a member: their standing, not a pitch ------- -->
                 <section
@@ -523,7 +523,9 @@ const howItWorks = [
                         :link-href="exhibitionsIndex().url"
                     />
 
-                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div
+                        class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                    >
                         <PhotoCard
                             v-for="entry in showcase"
                             :key="entry.id"
