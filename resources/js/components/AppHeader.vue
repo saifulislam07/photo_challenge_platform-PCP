@@ -128,6 +128,7 @@ const rightNavItems: NavItem[] = [
                                 variant="ghost"
                                 size="icon"
                                 class="mr-2 h-9 w-9"
+                                aria-label="Open the menu"
                             >
                                 <Menu class="h-5 w-5" />
                             </Button>
@@ -233,6 +234,7 @@ const rightNavItems: NavItem[] = [
                             variant="ghost"
                             size="icon"
                             class="group h-9 w-9 cursor-pointer"
+                            aria-label="Search"
                         >
                             <Search
                                 class="size-5 opacity-80 group-hover:opacity-100"
@@ -252,6 +254,7 @@ const rightNavItems: NavItem[] = [
                                                 size="icon"
                                                 as-child
                                                 class="group h-9 w-9 cursor-pointer"
+                                                :aria-label="item.title"
                                             >
                                                 <a
                                                     :href="toUrl(item.href)"
@@ -283,6 +286,7 @@ const rightNavItems: NavItem[] = [
                                 variant="ghost"
                                 size="icon"
                                 class="relative size-10 w-auto rounded-full p-1 focus-within:ring-2 focus-within:ring-primary"
+                                aria-label="Your account"
                             >
                                 <Avatar
                                     class="size-8 overflow-hidden rounded-full"

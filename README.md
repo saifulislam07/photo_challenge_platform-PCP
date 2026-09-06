@@ -1246,6 +1246,62 @@ Push notifications (Phase 15 adds FCM; the in-app list is the only mobile
 channel today), token expiry with a refresh path, and Scribe. All three are
 listed in the versioning doc rather than implied to exist.
 
+## Testing and QA
+
+**1138 tests.** No coverage percentage is quoted anywhere in this repository:
+this development machine has neither xdebug nor pcov, so no figure has been
+measured, and a number nobody measured is worse than none.
+
+### The gap the review found
+
+Every core flow had tests. **None of them walked the whole path.**
+`MemberJourneyTest` now does: register, be refused for not verifying, verify,
+upload, earn points and a streak and a badge, appear on the leaderboard and the
+feed, enter an exhibition, be judged, be selected, get the bonus and the
+notification, and end up on the public wall — plus the same journey over the
+API, and the other half of the loop, where a missed day costs points and breaks
+the streak.
+
+That is the failure isolated tests cannot see: each part working and the pieces
+not meeting. Writing it immediately found three test-level traps worth knowing —
+the `verified` middleware redirects rather than 403s for a browser, the auth
+guard caches the user it resolved on the *previous* request within a test, and
+`badges()` returns Badges rather than pivot rows.
+
+### Load tests
+
+Three k6 scripts in [tests/Load](tests/Load), shaped around the three moments
+this platform actually gets busy: the evening upload rush, concurrent
+leaderboard reads, and the last hour before an exhibition closes.
+
+**They have never been run.** There is no staging environment, and running them
+against a Windows dev server would measure the dev server. The thresholds in
+them are targets, not results — the README says so rather than implying
+otherwise.
+
+The daily-upload one is the important one, and the thing to watch is **Horizon's
+queue depth rather than the response times**: a fast response with an unbounded
+conversion queue behind it looks like a pass from k6 and is the exact failure
+the scenario exists to find.
+
+### Accessibility
+
+Fixed in this phase: four icon-only buttons in the header — menu, search,
+account, external links — had no accessible name. Three of them sat inside a
+tooltip, which is **not** an accessible name: it is never announced, and never
+appears at all for a keyboard or touch user.
+
+All 23 images carry meaningful `alt` text. The lightbox traps focus and returns
+it to the photograph that opened it. `prefers-reduced-motion` stops the
+countdown and the level bar animating.
+
+**Not covered:** there is no axe or Lighthouse step in CI, so contrast and
+landmark problems that reading markup does not reveal would still get through.
+
+[docs/regression-checklist.md](docs/regression-checklist.md) is the manual pass
+— deliberately restricted to what the suite *cannot* see, since it fakes the
+storage disk, the mailer and the queue, which is precisely where staging breaks.
+
 ## Quality gates
 
 ```bash
